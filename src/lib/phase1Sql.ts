@@ -1,0 +1,21 @@
+import phase1SchemaSql from '../../supabase/migrations/001_phase1_schema.sql?raw';
+import phase2SchemaSql from '../../supabase/migrations/002_phase2_integration.sql?raw';
+import phase3SchemaSql from '../../supabase/migrations/003_phase3_budget_dpa.sql?raw';
+import phase4SchemaSql from '../../supabase/migrations/004_phase4_transactions_spj.sql?raw';
+import phase5SchemaSql from '../../supabase/migrations/005_phase5_bookkeeping.sql?raw';
+import phase6AuditBatch1Sql from '../../supabase/migrations/006_audit_remediation_batch1.sql?raw';
+import phase7AuditBatch2Sql from '../../supabase/migrations/007_audit_remediation_batch2.sql?raw';
+import phase8AuditBatch3Sql from '../../supabase/migrations/008_audit_remediation_batch3.sql?raw';
+import phase9AuditBatch4Sql from '../../supabase/migrations/009_audit_remediation_batch4.sql?raw';
+import phase10WorkflowSql from '../../supabase/migrations/010_workflow_master_lra_bku.sql?raw';
+
+export const PHASE_1_SCHEMA_SQL = phase1SchemaSql;
+export const PHASE_2_SCHEMA_SQL = phase2SchemaSql;
+export const PHASE_3_SCHEMA_SQL = phase3SchemaSql;
+export const PHASE_4_SCHEMA_SQL = phase4SchemaSql;
+export const PHASE_5_SCHEMA_SQL = phase5SchemaSql;
+export const PHASE_6_AUDIT_BATCH1_SQL = phase6AuditBatch1Sql;
+export const PHASE_7_AUDIT_BATCH2_SQL = phase7AuditBatch2Sql;
+export const PHASE_8_AUDIT_BATCH3_SQL = phase8AuditBatch3Sql;
+export const PHASE_9_AUDIT_BATCH4_SQL = phase9AuditBatch4Sql;
+export const PHASE_10_WORKFLOW_SQL = phase10WorkflowSql;

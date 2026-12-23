@@ -1,0 +1,6 @@
+{
+  "name": "SMART BPP",
+  "description": "Sistem Manajemen Administrasi dan Realisasi Transaksi Bendahara Pengeluaran Pembantu Dinas Kesehatan Pemerintah Daerah.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
