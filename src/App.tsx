@@ -286,31 +286,6 @@ function SmartBppWorkspace() {
           id="app-main-container"
           className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8 lg:py-7"
         >
-          {usingLocalWorkflow && (
-            <div className="no-print mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300/60 bg-amber-50/80 px-4 py-2.5 text-xs text-slate-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100">
-              <span>
-                {previewMode ? (
-                  <>
-                    <strong>Mode Cepat Aktif</strong> ({profile.role} · {profile.bidang}) — Data
-                    Database Master, LRA, dan BKU tersimpan otomatis di penyimpanan lokal browser.
-                  </>
-                ) : (
-                  <>
-                    Tabel migrasi <strong>010 · Alur Master-LRA-BKU</strong> belum dijalankan di
-                    Supabase — data saat ini tersimpan aman di penyimpanan lokal browser.
-                  </>
-                )}
-              </span>
-              <button
-                type="button"
-                onClick={() => setSqlModalOpen(true)}
-                className="font-semibold text-[#7C3AED] underline hover:opacity-80 dark:text-amber-200"
-              >
-                Lihat Skrip SQL 010
-              </button>
-            </div>
-          )}
-
           {dataError && (
             <div
               className="no-print mb-5 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200"
@@ -396,6 +371,7 @@ function SmartBppWorkspace() {
             <SettingsView
               profile={profile}
               previewMode={previewMode}
+              usingLocalWorkflow={usingLocalWorkflow}
               fiscalYears={snapshot.fiscalYears}
               fundingSources={snapshot.fundingSources}
               subActivities={snapshot.subActivities}

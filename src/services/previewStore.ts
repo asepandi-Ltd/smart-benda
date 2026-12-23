@@ -481,6 +481,10 @@ export function getPreviewProfileById(id: string): Profile | null {
 }
 
 export function getPreviewProfiles(): Profile[] {
+  const localProfiles = getLocalAuthAccountsAsProfiles();
+  if (localProfiles.length > 0) {
+    state.profiles = localProfiles;
+  }
   return [...state.profiles].sort((a, b) => {
     if (a.role !== b.role) return a.role === 'BPP' ? -1 : 1;
     return a.full_name.localeCompare(b.full_name);
@@ -488,6 +492,10 @@ export function getPreviewProfiles(): Profile[] {
 }
 
 export function getPreviewSnapshot(viewer: Profile) {
+  const localProfiles = getLocalAuthAccountsAsProfiles();
+  if (localProfiles.length > 0) {
+    state.profiles = localProfiles;
+  }
   const isBpp = viewer.role === 'BPP';
   const allowedSubIds = new Set(
     state.subActivities.filter((s) => isBpp || s.pptk_id === viewer.id).map((s) => s.id),
@@ -1072,7 +1080,15 @@ export function previewCreateUserAccount(
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     throw new Error('Format email login tidak valid.');
   }
-  if (state.profiles.some((p) => p.email.toLowerCase() === email)) {
+  const cleanPassword = (payload.password ?? '').trim();
+  if (cleanPassword.length < 6) {
+    throw new Error('Kata sandi awal minimal 6 karakter.');
+  }
+  const existingAccounts = readLocalAuthAccounts();
+  if (
+    state.profiles.some((p) => p.email.toLowerCase() === email) ||
+    existingAccounts.some((a) => a.email.toLowerCase() === email)
+  ) {
     throw new Error(`Email ${email} sudah terdaftar.`);
   }
   const ts = nowIso();
@@ -1091,23 +1107,20 @@ export function previewCreateUserAccount(
   state.profiles = [...state.profiles, created];
 
   // Sinkronkan ke akun login lokal agar pengguna baru bisa langsung login dengan password
-  const accounts = readLocalAuthAccounts();
-  if (!accounts.some((a) => a.email.toLowerCase() === email)) {
-    writeLocalAuthAccounts([
-      ...accounts,
-      {
-        id: newId,
-        username: email.split('@')[0] || email,
-        email,
-        password: payload.password?.trim() || '123456',
-        full_name: fullName,
-        nip: payload.nip.trim(),
-        role: payload.role,
-        bidang,
-        is_active: payload.is_active,
-      },
-    ]);
-  }
+  writeLocalAuthAccounts([
+    ...existingAccounts,
+    {
+      id: newId,
+      username: email.split('@')[0] || email,
+      email,
+      password: cleanPassword,
+      full_name: fullName,
+      nip: payload.nip.trim(),
+      role: payload.role,
+      bidang,
+      is_active: payload.is_active,
+    },
+  ]);
 
   appendAudit(
     actor,
@@ -1127,6 +1140,7 @@ export function previewUpdateUserAccess(
   target: Profile,
   payload: {
     email?: string;
+    password?: string;
     role: UserRole;
     bidang: string;
     is_active: boolean;
@@ -1138,11 +1152,15 @@ export function previewUpdateUserAccess(
   const nextEmail = payload.email ? payload.email.trim().toLowerCase() : target.email;
   const nextName = payload.full_name.trim();
   const nextBidang = payload.bidang.trim();
+  const nextPassword = payload.password ? payload.password.trim() : '';
   if (!nextName || !nextEmail || !nextBidang) {
     throw new Error('Nama lengkap, email login, dan bidang wajib diisi.');
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)) {
     throw new Error('Format email login tidak valid.');
+  }
+  if (nextPassword && nextPassword.length < 6) {
+    throw new Error('Kata sandi baru minimal 6 karakter.');
   }
   if (
     state.profiles.some((p) => p.id !== target.id && p.email.toLowerCase() === nextEmail)
@@ -1166,6 +1184,42 @@ export function previewUpdateUserAccess(
     return updatedProfile;
   });
 
+  // Sinkronkan perubahan ke penyimpanan akun login lokal
+  const accounts = readLocalAuthAccounts();
+  const matchIdx = accounts.findIndex(
+    (a) => a.id === target.id || a.email.toLowerCase() === target.email.toLowerCase(),
+  );
+  if (matchIdx >= 0) {
+    const prevAcc = accounts[matchIdx];
+    accounts[matchIdx] = {
+      ...prevAcc,
+      email: nextEmail,
+      username: nextEmail.split('@')[0] || nextEmail,
+      password: nextPassword || prevAcc.password,
+      full_name: nextName,
+      nip: payload.nip.trim(),
+      role: payload.role,
+      bidang: nextBidang,
+      is_active: payload.is_active,
+    };
+    writeLocalAuthAccounts(accounts);
+  } else {
+    writeLocalAuthAccounts([
+      ...accounts,
+      {
+        id: target.id,
+        username: nextEmail.split('@')[0] || nextEmail,
+        email: nextEmail,
+        password: nextPassword || '123456',
+        full_name: nextName,
+        nip: payload.nip.trim(),
+        role: payload.role,
+        bidang: nextBidang,
+        is_active: payload.is_active,
+      },
+    ]);
+  }
+
   if (target.is_active && !payload.is_active) {
     state.subActivities = state.subActivities.map((s) =>
       s.pptk_id === target.id ? { ...s, pptk_id: null, updated_at: nowIso() } : s,
@@ -1181,6 +1235,29 @@ export function previewUpdateUserAccess(
     'Manajemen Pengguna',
   );
   return updatedProfile ?? target;
+}
+
+export function previewDeleteUserAccount(actor: Profile, target: Profile): void {
+  assertBpp(actor);
+  if (actor.id === target.id) {
+    throw new Error('Anda tidak dapat menghapus akun Anda sendiri yang sedang login.');
+  }
+  state.profiles = state.profiles.filter((p) => p.id !== target.id);
+  const accounts = readLocalAuthAccounts().filter(
+    (a) => a.id !== target.id && a.email.toLowerCase() !== target.email.toLowerCase(),
+  );
+  writeLocalAuthAccounts(accounts);
+  state.subActivities = state.subActivities.map((s) =>
+    s.pptk_id === target.id ? { ...s, pptk_id: null, updated_at: nowIso() } : s,
+  );
+  appendAudit(
+    actor,
+    'DELETE_USER',
+    'profiles',
+    target.id,
+    `Menghapus akun pengguna ${target.full_name} (${target.email})`,
+    'Manajemen Pengguna',
+  );
 }
 
 // ============================================================================
@@ -1831,25 +1908,37 @@ export function getLocalAuthAccounts(): LocalAuthAccount[] {
   return readLocalAuthAccounts().filter((a) => a.is_active);
 }
 
+function getLocalAuthAccountsAsProfiles(): Profile[] {
+  const ts = nowIso();
+  return readLocalAuthAccounts().map((a) => ({
+    id: a.id,
+    email: a.email,
+    full_name: a.full_name,
+    nip: a.nip,
+    role: a.role,
+    bidang: a.bidang,
+    is_active: a.is_active,
+    created_at: ts,
+    updated_at: ts,
+  }));
+}
+
 export function authenticateLocalAccount(identifier: string, password: string): Profile {
   const cleanId = identifier.trim().toLowerCase();
   const cleanPass = password;
   const accounts = readLocalAuthAccounts();
   const found = accounts.find(
-    (a) =>
-      a.is_active &&
-      (a.email.toLowerCase() === cleanId || a.username.toLowerCase() === cleanId),
+    (a) => a.email.toLowerCase() === cleanId || a.username.toLowerCase() === cleanId,
   );
   if (!found || found.password !== cleanPass) {
     throw new Error('Username/Email atau Kata Sandi salah. Periksa kembali akun Anda.');
   }
-
-  // Pastikan profil tersedia di state.profiles
-  const existingProfile = state.profiles.find((p) => p.id === found.id);
-  if (existingProfile) return existingProfile;
+  if (!found.is_active) {
+    throw new Error('Akun ini sedang dinonaktifkan oleh BPP.');
+  }
 
   const ts = nowIso();
-  const createdProfile: Profile = {
+  const freshProfile: Profile = {
     id: found.id,
     email: found.email,
     full_name: found.full_name,
@@ -1860,8 +1949,8 @@ export function authenticateLocalAccount(identifier: string, password: string): 
     created_at: ts,
     updated_at: ts,
   };
-  state.profiles = [...state.profiles, createdProfile];
-  return createdProfile;
+  state.profiles = getLocalAuthAccountsAsProfiles();
+  return freshProfile;
 }
 
 export function registerLocalAccount(params: {

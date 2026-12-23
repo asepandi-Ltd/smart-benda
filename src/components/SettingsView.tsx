@@ -34,6 +34,7 @@ import {
   previewActivateFiscalYear,
   previewCreateFiscalYear,
   previewCreateUserAccount,
+  previewDeleteUserAccount,
   previewToggleFiscalYearLock,
   previewUpdateUserAccess,
 } from '../services/previewStore.ts';
@@ -58,6 +59,7 @@ import { Pagination } from './Pagination.tsx';
 interface SettingsViewProps {
   profile: Profile;
   previewMode: boolean;
+  usingLocalWorkflow?: boolean;
   fiscalYears: FiscalYear[];
   fundingSources: FundingSource[];
   subActivities: SubActivityItem[];
@@ -82,6 +84,7 @@ const PAGE_SIZE = 8;
 export function SettingsView({
   profile,
   previewMode,
+  usingLocalWorkflow = false,
   fiscalYears,
   fundingSources,
   subActivities,
@@ -136,6 +139,8 @@ export function SettingsView({
   // State Edit Akun Pengguna (RBAC)
   const [editingUser, setEditingUser] = useState<Profile | null>(null);
   const [editUserEmail, setEditUserEmail] = useState('');
+  const [editUserPassword, setEditUserPassword] = useState('');
+  const [showEditUserPassword, setShowEditUserPassword] = useState(false);
   const [editUserName, setEditUserName] = useState('');
   const [editUserNip, setEditUserNip] = useState('');
   const [editUserBidang, setEditUserBidang] = useState('');
@@ -398,7 +403,7 @@ export function SettingsView({
       setFeedback({ type: 'error', text: 'Nama lengkap, email login, dan bidang wajib diisi.' });
       return;
     }
-    if (!previewMode && newUserPassword.length < 6) {
+    if (newUserPassword.trim().length < 6) {
       setFeedback({ type: 'error', text: 'Kata sandi awal minimal 6 karakter.' });
       return;
     }
@@ -419,7 +424,7 @@ export function SettingsView({
         setCreateUserOpen(false);
         setFeedback({
           type: 'success',
-          text: `Akun ${created.full_name} (${created.email}) berhasil ditambahkan dan siap dipilih di menu Demo Cepat.`,
+          text: `Akun ${created.full_name} (${created.email}) berhasil ditambahkan dan langsung dapat digunakan untuk login.`,
         });
       } else {
         const res = await createUserAccountByBpp(profile, {
@@ -453,11 +458,46 @@ export function SettingsView({
   const startEditUser = (target: Profile) => {
     setEditingUser(target);
     setEditUserEmail(target.email);
+    setEditUserPassword('');
+    setShowEditUserPassword(false);
     setEditUserName(target.full_name);
     setEditUserNip(target.nip ?? '');
     setEditUserBidang(target.bidang);
     setEditUserRole(target.role);
     setEditUserActive(target.is_active);
+  };
+
+  const handleDeleteUserAccount = async (target: Profile) => {
+    if (target.id === profile.id) {
+      setFeedback({
+        type: 'error',
+        text: 'Anda tidak dapat menghapus akun Anda sendiri yang sedang login.',
+      });
+      return;
+    }
+    const ok = window.confirm(
+      `Hapus akun pengguna "${target.full_name}" (${target.email}) secara permanen?`,
+    );
+    if (!ok) return;
+    setFeedback(null);
+    setSubmitting(true);
+    try {
+      if (previewMode) {
+        previewDeleteUserAccount(profile, target);
+        await onDataChanged();
+        setFeedback({
+          type: 'success',
+          text: `Akun pengguna ${target.full_name} (${target.email}) berhasil dihapus.`,
+        });
+      }
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Gagal menghapus akun pengguna.',
+      });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleSaveUserAccess = async (e: FormEvent) => {
@@ -478,6 +518,7 @@ export function SettingsView({
       if (previewMode) {
         previewUpdateUserAccess(profile, editingUser, {
           email: editUserEmail,
+          password: editUserPassword,
           role: editUserRole,
           bidang: editUserBidang,
           is_active: editUserActive,
@@ -656,6 +697,32 @@ export function SettingsView({
           </button>
         </div>
       </div>
+
+      {usingLocalWorkflow && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300/60 bg-amber-50/80 px-4 py-3 text-xs text-slate-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100">
+          <span>
+            {previewMode ? (
+              <>
+                <strong>Mode Cepat Aktif</strong> ({profile.role} · {profile.bidang}) — Data
+                Database Master, LRA, BKU, dan akun lokal tersimpan otomatis di penyimpanan lokal
+                browser.
+              </>
+            ) : (
+              <>
+                Tabel migrasi <strong>010 · Alur Master-LRA-BKU</strong> belum dijalankan di
+                Supabase — data saat ini tersimpan aman di penyimpanan lokal browser.
+              </>
+            )}
+          </span>
+          <button
+            type="button"
+            onClick={onOpenSqlModal}
+            className="font-semibold text-[#7C3AED] underline hover:opacity-80 dark:text-amber-200"
+          >
+            Lihat Skrip SQL 010
+          </button>
+        </div>
+      )}
 
       {feedback && (
         <div
@@ -1117,14 +1184,28 @@ export function SettingsView({
                     </td>
                     {isBpp && (
                       <td className="px-6 py-3.5 text-right whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => startEditUser(u)}
-                          className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-[#2B3052] px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#2A2F54]"
-                        >
-                          <Pencil className="h-3 w-3" />
-                          <span>Edit Akun</span>
-                        </button>
+                        <div className="inline-flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => startEditUser(u)}
+                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-[#2B3052] px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#2A2F54]"
+                          >
+                            <Pencil className="h-3 w-3" />
+                            <span>Edit Akun</span>
+                          </button>
+                          {previewMode && u.id !== profile.id && (
+                            <button
+                              type="button"
+                              disabled={submitting}
+                              onClick={() => void handleDeleteUserAccount(u)}
+                              aria-label={`Hapus akun ${u.full_name}`}
+                              className="inline-flex items-center gap-1 rounded-md border border-rose-200 dark:border-rose-500/30 px-2.5 py-1.5 text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/15 disabled:opacity-50"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                              <span>Hapus</span>
+                            </button>
+                          )}
+                        </div>
                       </td>
                     )}
                   </tr>
@@ -1483,8 +1564,9 @@ export function SettingsView({
             <form onSubmit={handleCreateUserAccount} className="mt-4 space-y-3.5">
               {previewMode ? (
                 <div className="rounded-lg border border-amber-300/60 bg-amber-50/80 px-3 py-2 text-[11px] leading-relaxed text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
-                  Mode Cepat aktif: akun yang ditambahkan langsung tersedia pada daftar{' '}
-                  <strong>Demo Cepat</strong> di halaman masuk selama sesi pratinjau berlangsung.
+                  Mode Lokal aktif: akun dan kata sandi yang dibuat langsung tersimpan di browser dan
+                  dapat digunakan untuk login melalui tab <strong>Masuk Akun</strong> maupun{' '}
+                  <strong>Demo Cepat</strong>.
                 </div>
               ) : (
                 <div className="rounded-lg border border-sky-200 bg-sky-50/80 px-3 py-2 text-[11px] leading-relaxed text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-200">
@@ -1520,37 +1602,35 @@ export function SettingsView({
                 />
               </div>
 
-              {!previewMode && (
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-200">
-                    Kata Sandi Awal (min. 6 karakter)
-                  </label>
-                  <div className="relative mt-1.5">
-                    <input
-                      type={showNewUserPassword ? 'text' : 'password'}
-                      required
-                      minLength={6}
-                      autoComplete="new-password"
-                      value={newUserPassword}
-                      onChange={(e) => setNewUserPassword(e.target.value)}
-                      placeholder="Minimal 6 karakter"
-                      className="w-full rounded-lg border border-slate-200 dark:border-[#2B3052] bg-white dark:bg-[#171A30] py-2 pr-10 pl-3 text-sm text-slate-900 dark:text-white outline-hidden focus:border-[#0284C7]"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowNewUserPassword((prev) => !prev)}
-                      aria-label={showNewUserPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
-                      className="absolute top-1/2 right-3 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-white"
-                    >
-                      {showNewUserPassword ? (
-                        <EyeOff className="h-4 w-4" />
-                      ) : (
-                        <Eye className="h-4 w-4" />
-                      )}
-                    </button>
-                  </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-200">
+                  Kata Sandi Awal (min. 6 karakter)
+                </label>
+                <div className="relative mt-1.5">
+                  <input
+                    type={showNewUserPassword ? 'text' : 'password'}
+                    required
+                    minLength={6}
+                    autoComplete="new-password"
+                    value={newUserPassword}
+                    onChange={(e) => setNewUserPassword(e.target.value)}
+                    placeholder="Minimal 6 karakter"
+                    className="w-full rounded-lg border border-slate-200 dark:border-[#2B3052] bg-white dark:bg-[#171A30] py-2 pr-10 pl-3 text-sm text-slate-900 dark:text-white outline-hidden focus:border-[#0284C7]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewUserPassword((prev) => !prev)}
+                    aria-label={showNewUserPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
+                    className="absolute top-1/2 right-3 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-white"
+                  >
+                    {showNewUserPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
                 </div>
-              )}
+              </div>
 
               <div>
                 <label className="block text-xs font-medium text-slate-700 dark:text-slate-200">
@@ -1664,6 +1744,36 @@ export function SettingsView({
                   </p>
                 )}
               </div>
+              {previewMode && (
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-200">
+                    Kata Sandi Baru (Opsional, min. 6 karakter)
+                  </label>
+                  <div className="relative mt-1.5">
+                    <input
+                      type={showEditUserPassword ? 'text' : 'password'}
+                      minLength={6}
+                      autoComplete="new-password"
+                      value={editUserPassword}
+                      onChange={(e) => setEditUserPassword(e.target.value)}
+                      placeholder="Kosongkan jika tidak ingin mengubah kata sandi"
+                      className="w-full rounded-lg border border-slate-200 dark:border-[#2B3052] bg-white dark:bg-[#171A30] py-2 pr-10 pl-3 text-sm text-slate-900 dark:text-white outline-hidden focus:border-[#0284C7]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowEditUserPassword((prev) => !prev)}
+                      aria-label={showEditUserPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
+                      className="absolute top-1/2 right-3 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-white"
+                    >
+                      {showEditUserPassword ? (
+                        <EyeOff className="h-4 w-4" />
+                      ) : (
+                        <Eye className="h-4 w-4" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+              )}
               <div>
                 <label className="block text-xs font-medium text-slate-700 dark:text-slate-200">Nama Lengkap</label>
                 <input
