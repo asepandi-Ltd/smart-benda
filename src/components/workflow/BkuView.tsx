@@ -492,7 +492,7 @@ export function BkuView({
                   setBulanKegiatan(monthFromIsoDate(nextDate));
                 }
               }}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs font-medium text-slate-900 focus:border-[#7C3AED] focus:bg-white focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs font-medium text-slate-900 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
             />
           </div>
 
@@ -505,7 +505,7 @@ export function BkuView({
               required
               value={bulanKegiatan}
               onChange={(e) => setBulanKegiatan(e.target.value as BulanKegiatan)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs font-medium text-slate-900 focus:border-[#7C3AED] focus:bg-white focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs font-medium text-slate-900 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
             >
               {BULAN_INDONESIA.map((bln) => (
                 <option key={bln} value={bln}>
@@ -549,7 +549,7 @@ export function BkuView({
               placeholder="Contoh: 32.72/03.0/000108/LS/1.02.0.00.0.00.01.0000/P2/5/2026"
               value={noLsSipd}
               onChange={(e) => setNoLsSipd(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 font-mono text-xs text-slate-900 focus:border-[#7C3AED] focus:bg-white focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 font-mono text-xs text-slate-900 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
             />
           </div>
 
@@ -563,7 +563,7 @@ export function BkuView({
               placeholder="Masukkan Nomor SP2D..."
               value={noSp2d}
               onChange={(e) => setNoSp2d(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 font-mono text-xs text-slate-900 focus:border-[#7C3AED] focus:bg-white focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 font-mono text-xs text-slate-900 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
             />
           </div>
 
@@ -580,7 +580,7 @@ export function BkuView({
                 setPaguManualOverride(false);
                 setSaldoManualOverride(false);
               }}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs font-medium text-slate-900 focus:border-[#7C3AED] focus:bg-white focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs font-medium text-slate-900 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
             >
               <option value="">-- Pilih Kode Rekening DPA Kegiatan --</option>
               {masterKegiatan.map((m) => (
@@ -609,7 +609,7 @@ export function BkuView({
                   setSaldoManualOverride(false);
                 }
               }}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs font-medium text-slate-900 focus:border-[#7C3AED] focus:bg-white focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs font-medium text-slate-900 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
             >
               <option value="">
                 {availableLraForMaster.length === 0
@@ -660,7 +660,7 @@ export function BkuView({
                   setPaguAnggaran(parseDigits(e.target.value));
                   setPaguManualOverride(true);
                 }}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pr-3.5 pl-9 font-mono text-xs font-semibold text-slate-900 focus:border-[#7C3AED] focus:bg-white focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pr-3.5 pl-9 font-mono text-xs font-semibold text-slate-900 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
               />
             </div>
             {previousRealisasiSubKegiatan > 0 && (
@@ -686,7 +686,7 @@ export function BkuView({
                 placeholder="Contoh: 45.245.265"
                 value={anggaranDicairkan === 0 ? '' : formatInputDigits(anggaranDicairkan)}
                 onChange={(e) => setAnggaranDicairkan(Math.abs(parseDigits(e.target.value)))}
-                className="w-full rounded-xl border border-emerald-300 bg-emerald-50/40 py-2.5 pr-3.5 pl-9 font-mono text-xs font-bold text-slate-900 focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-white"
+                className="w-full rounded-xl border border-emerald-300 bg-emerald-50/40 py-2.5 pr-3.5 pl-9 font-mono text-xs font-bold text-slate-900 focus:border-emerald-500 focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-white"
               />
             </div>
           </div>
@@ -713,7 +713,7 @@ export function BkuView({
                   setSaldoKodeRekening(parseDigits(e.target.value));
                   setSaldoManualOverride(true);
                 }}
-                className={`w-full rounded-xl border bg-slate-50/70 py-2.5 pr-3.5 pl-9 font-mono text-xs font-semibold focus:bg-white focus:outline-none dark:bg-[#15182D] ${
+                className={`w-full rounded-xl border bg-slate-50/70 py-2.5 pr-3.5 pl-9 font-mono text-xs font-semibold focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:bg-[#15182D] ${
                   saldoKodeRekening < 0
                     ? 'border-rose-300 text-rose-600 dark:border-rose-500/40 dark:text-rose-400'
                     : 'border-slate-200 text-slate-900 focus:border-[#7C3AED] dark:border-[#2B3052] dark:text-white'
@@ -762,7 +762,7 @@ export function BkuView({
                 placeholder="Cari No LS, SP2D, rekening..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-56 rounded-xl border border-slate-200 bg-slate-50/70 py-2 pr-3 pl-8 text-xs text-slate-800 focus:border-[#7C3AED] focus:bg-white focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
+                className="w-56 rounded-xl border border-slate-200 bg-slate-50/70 py-2 pr-3 pl-8 text-xs text-slate-800 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
               />
             </div>
 

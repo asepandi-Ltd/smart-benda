@@ -392,7 +392,7 @@ export function KuitansiView({
               placeholder="Contoh: Bendahara Pengeluaran Pembantu Bidang SDK, Dinas Kesehatan Kota Sukabumi Th 2026"
               value={form.sudah_terima_dari}
               onChange={(e) => setForm((p) => ({ ...p, sudah_terima_dari: e.target.value }))}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-900 focus:border-[#7C3AED] focus:bg-white focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-900 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
             />
           </div>
 
@@ -405,7 +405,7 @@ export function KuitansiView({
               placeholder="Contoh: Sukabumi"
               value={form.kota_tanggal}
               onChange={(e) => setForm((p) => ({ ...p, kota_tanggal: e.target.value }))}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-900 focus:border-[#7C3AED] focus:bg-white focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-900 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
             />
           </div>
 
@@ -418,7 +418,7 @@ export function KuitansiView({
               placeholder="Contoh: 24/07/2026"
               value={form.tanggal_kuitansi}
               onChange={(e) => setForm((p) => ({ ...p, tanggal_kuitansi: e.target.value }))}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 font-mono text-xs text-slate-900 focus:border-[#7C3AED] focus:bg-white focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 font-mono text-xs text-slate-900 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
             />
           </div>
 
@@ -430,7 +430,7 @@ export function KuitansiView({
               type="text"
               value={form.no_kw}
               onChange={(e) => setForm((p) => ({ ...p, no_kw: e.target.value }))}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 font-mono text-xs text-slate-900 focus:border-[#7C3AED] focus:bg-white focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 font-mono text-xs text-slate-900 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
             />
           </div>
 
@@ -442,7 +442,7 @@ export function KuitansiView({
               type="text"
               value={form.no_keg}
               onChange={(e) => setForm((p) => ({ ...p, no_keg: e.target.value }))}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 font-mono text-xs text-slate-900 focus:border-[#7C3AED] focus:bg-white focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 font-mono text-xs text-slate-900 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
             />
           </div>
 
@@ -454,7 +454,7 @@ export function KuitansiView({
               type="text"
               value={form.untuk_pembayaran}
               onChange={(e) => setForm((p) => ({ ...p, untuk_pembayaran: e.target.value }))}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-900 focus:border-[#7C3AED] focus:bg-white focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-900 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
             />
           </div>
         </div>
@@ -608,7 +608,7 @@ export function KuitansiView({
               type="text"
               value={form.instansi_header}
               onChange={(e) => setForm((p) => ({ ...p, instansi_header: e.target.value }))}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-xs text-slate-800 focus:border-[#7C3AED] focus:bg-white focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-slate-200"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-xs text-slate-800 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-slate-200"
             />
           </div>
           <div>
@@ -619,7 +619,7 @@ export function KuitansiView({
               type="text"
               value={form.instansi_alamat}
               onChange={(e) => setForm((p) => ({ ...p, instansi_alamat: e.target.value }))}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-xs text-slate-800 focus:border-[#7C3AED] focus:bg-white focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-slate-200"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-xs text-slate-800 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-slate-200"
             />
           </div>
         </div>

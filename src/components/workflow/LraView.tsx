@@ -356,7 +356,7 @@ export function LraView({
               required
               value={masterKegiatanId}
               onChange={(e) => setMasterKegiatanId(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs font-medium text-slate-900 focus:border-[#7C3AED] focus:bg-white focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs font-medium text-slate-900 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
             >
               <option value="">-- Pilih Kode Rekening DPA Kegiatan --</option>
               {masterKegiatan.map((m) => (
@@ -383,7 +383,7 @@ export function LraView({
               placeholder="Contoh: 5.1.02.01.01.0037"
               value={kodeSubKegiatan}
               onChange={(e) => setKodeSubKegiatan(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 font-mono text-xs text-slate-900 focus:border-[#7C3AED] focus:bg-white focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 font-mono text-xs text-slate-900 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
             />
           </div>
 
@@ -397,7 +397,7 @@ export function LraView({
               placeholder="Contoh: Belanja Obat-Obatan-Obat"
               value={uraianKegiatan}
               onChange={(e) => setUraianKegiatan(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-900 focus:border-[#7C3AED] focus:bg-white focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-900 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
             />
           </div>
 
@@ -416,7 +416,7 @@ export function LraView({
                 placeholder="0"
                 value={formatInputDigits(paguAnggaran)}
                 onChange={(e) => setPaguAnggaran(parseDigits(e.target.value))}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pr-3.5 pl-9 font-mono text-xs font-semibold text-slate-900 focus:border-[#7C3AED] focus:bg-white focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pr-3.5 pl-9 font-mono text-xs font-semibold text-slate-900 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
               />
             </div>
           </div>
@@ -460,7 +460,7 @@ export function LraView({
                 placeholder="Cari kode rekening / uraian..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-56 rounded-xl border border-slate-200 bg-slate-50/70 py-2 pr-3 pl-8 text-xs text-slate-800 focus:border-[#7C3AED] focus:bg-white focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
+                className="w-56 rounded-xl border border-slate-200 bg-slate-50/70 py-2 pr-3 pl-8 text-xs text-slate-800 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
               />
             </div>
 

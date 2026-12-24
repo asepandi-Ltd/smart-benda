@@ -1121,7 +1121,7 @@ export function SettingsView({
                     setPageUsers(1);
                   }}
                   placeholder="Cari nama, email, atau NIP..."
-                  className="w-56 rounded-lg border border-slate-200 dark:border-[#2B3052] bg-slate-50 dark:bg-[#171A30] py-1.5 pr-3 pl-8 text-xs text-slate-900 dark:text-white outline-hidden focus:border-[#0284C7] focus:bg-white"
+                  className="w-56 rounded-lg border border-slate-200 dark:border-[#2B3052] bg-slate-50 dark:bg-[#171A30] py-1.5 pr-3 pl-8 text-xs text-slate-900 dark:text-white outline-hidden focus:border-[#0284C7] focus:bg-white dark:focus:bg-[#1D213B]"
                 />
               </div>
               <select
@@ -1331,7 +1331,7 @@ export function SettingsView({
                     setPageAssign(1);
                   }}
                   placeholder="Cari PPTK atau subkegiatan..."
-                  className="w-56 rounded-lg border border-slate-200 dark:border-[#2B3052] bg-slate-50 dark:bg-[#171A30] py-1.5 pr-3 pl-8 text-xs text-slate-900 dark:text-white outline-hidden focus:border-[#0284C7] focus:bg-white"
+                  className="w-56 rounded-lg border border-slate-200 dark:border-[#2B3052] bg-slate-50 dark:bg-[#171A30] py-1.5 pr-3 pl-8 text-xs text-slate-900 dark:text-white outline-hidden focus:border-[#0284C7] focus:bg-white dark:focus:bg-[#1D213B]"
                 />
               </div>
             </div>
@@ -1464,7 +1464,7 @@ export function SettingsView({
                       setPageAudit(1);
                     }}
                     placeholder="Cari pengguna, aksi, atau ringkasan..."
-                    className="w-60 rounded-lg border border-slate-200 dark:border-[#2B3052] bg-slate-50 dark:bg-[#171A30] py-1.5 pr-3 pl-8 text-xs text-slate-900 dark:text-white outline-hidden focus:border-[#0284C7] focus:bg-white"
+                    className="w-60 rounded-lg border border-slate-200 dark:border-[#2B3052] bg-slate-50 dark:bg-[#171A30] py-1.5 pr-3 pl-8 text-xs text-slate-900 dark:text-white outline-hidden focus:border-[#0284C7] focus:bg-white dark:focus:bg-[#1D213B]"
                   />
                 </div>
                 <select

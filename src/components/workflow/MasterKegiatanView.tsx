@@ -326,7 +326,7 @@ export function MasterKegiatanView({
               placeholder="Contoh: 02.2.01.0022"
               value={kodeRekeningDpa}
               onChange={(e) => setKodeRekeningDpa(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 font-mono text-xs text-slate-900 focus:border-[#7C3AED] focus:bg-white focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 font-mono text-xs text-slate-900 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
             />
           </div>
 
@@ -340,7 +340,7 @@ export function MasterKegiatanView({
               placeholder="Contoh: Pengadaan Obat, Bahan Habis Pakai, Bahan Medis Habis Pakai..."
               value={namaKegiatan}
               onChange={(e) => setNamaKegiatan(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-900 focus:border-[#7C3AED] focus:bg-white focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-900 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
             />
           </div>
 
@@ -354,7 +354,7 @@ export function MasterKegiatanView({
               placeholder="Contoh: Ida Rosidah, SKM, M.H.Kes"
               value={pptkNama}
               onChange={(e) => setPptkNama(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-900 focus:border-[#7C3AED] focus:bg-white focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-900 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
             />
           </div>
 
@@ -367,7 +367,7 @@ export function MasterKegiatanView({
               placeholder="Contoh: 198508172 201001 2 008"
               value={pptkNip}
               onChange={(e) => setPptkNip(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 font-mono text-xs text-slate-900 focus:border-[#7C3AED] focus:bg-white focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 font-mono text-xs text-slate-900 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
             />
           </div>
 
@@ -381,7 +381,7 @@ export function MasterKegiatanView({
               placeholder="Ketik atau pilih di bawah (mis. DBHCHT)"
               value={sumberAnggaran}
               onChange={(e) => setSumberAnggaran(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs font-semibold text-slate-900 focus:border-[#7C3AED] focus:bg-white focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs font-semibold text-slate-900 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
             />
             <div className="mt-1.5 flex flex-wrap gap-1">
               {SUMBER_ANGGARAN_SUGGESTIONS.map((item) => (
@@ -441,7 +441,7 @@ export function MasterKegiatanView({
                 placeholder="Cari kode DPA, kegiatan, PPTK..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-60 rounded-xl border border-slate-200 bg-slate-50/70 py-2 pr-3 pl-8 text-xs text-slate-800 focus:border-[#7C3AED] focus:bg-white focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
+                className="w-60 rounded-xl border border-slate-200 bg-slate-50/70 py-2 pr-3 pl-8 text-xs text-slate-800 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
               />
             </div>
 
