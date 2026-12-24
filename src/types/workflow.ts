@@ -17,13 +17,23 @@ export const BULAN_INDONESIA = [
 
 export type BulanKegiatan = (typeof BULAN_INDONESIA)[number];
 
+export const TAHAP_DPA_OPTIONS = [
+  'DPA Murni',
+  'DPA Perubahan',
+  'DPA Perubahan 2',
+] as const;
+
+export type TahapDpa = (typeof TAHAP_DPA_OPTIONS)[number] | string;
+
 /**
  * LANGKAH 1: Database Master Kegiatan DPA
- * Berisi: No Kode Rekening DPA Kegiatan, Nama Kegiatan, PPTK, NIP PPTK, dan Sumber Anggaran.
+ * Berisi: Tahap DPA (DPA Murni / DPA Perubahan), No Kode Rekening DPA Kegiatan,
+ * Nama Kegiatan, PPTK, NIP PPTK, dan Sumber Anggaran.
  */
 export interface MasterKegiatanDpa {
   id: string;
   fiscal_year: number;
+  tahap_dpa: string;
   kode_rekening_dpa: string;
   nama_kegiatan: string;
   pptk_nama: string;

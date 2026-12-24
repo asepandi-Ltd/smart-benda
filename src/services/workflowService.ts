@@ -35,6 +35,7 @@ function createInitialDemoSnapshot(): WorkflowSnapshot {
     {
       id: master1Id,
       fiscal_year: 2026,
+      tahap_dpa: 'DPA Murni',
       kode_rekening_dpa: '02.2.01.0022',
       nama_kegiatan:
         'Pengadaan Obat, Bahan Habis Pakai, Bahan Medis Habis Pakai, Vaksin, Makanan dan Minuman di Fasilitas Kesehatan',
@@ -116,7 +117,12 @@ function readLocalWorkflow(): WorkflowSnapshot {
     }
     const parsed = JSON.parse(raw) as Partial<WorkflowSnapshot>;
     return {
-      masterKegiatan: Array.isArray(parsed.masterKegiatan) ? parsed.masterKegiatan : [],
+      masterKegiatan: Array.isArray(parsed.masterKegiatan)
+        ? parsed.masterKegiatan.map((m) => ({
+            ...m,
+            tahap_dpa: m.tahap_dpa?.trim() || 'DPA Murni',
+          }))
+        : [],
       lraItems: Array.isArray(parsed.lraItems) ? parsed.lraItems : [],
       bkuItems: Array.isArray(parsed.bkuItems) ? parsed.bkuItems : [],
     };
@@ -201,6 +207,7 @@ export async function fetchWorkflowSnapshot(previewMode: boolean): Promise<{
       masterKegiatan: (masterRes.data ?? []).map((row) => ({
         ...row,
         fiscal_year: Number(row.fiscal_year ?? 2026),
+        tahap_dpa: String(row.tahap_dpa ?? 'DPA Murni').trim() || 'DPA Murni',
       })) as MasterKegiatanDpa[],
       lraItems: (lraRes.data ?? []).map((row) => ({
         ...row,
@@ -233,6 +240,7 @@ export async function fetchWorkflowSnapshot(previewMode: boolean): Promise<{
 export interface SaveMasterKegiatanInput {
   id?: string;
   fiscal_year: number;
+  tahap_dpa?: string;
   kode_rekening_dpa: string;
   nama_kegiatan: string;
   pptk_nama: string;
@@ -246,6 +254,7 @@ export async function saveMasterKegiatan(
   input: SaveMasterKegiatanInput,
   useLocal: boolean,
 ): Promise<MasterKegiatanDpa> {
+  const cleanTahap = (input.tahap_dpa ?? 'DPA Murni').trim() || 'DPA Murni';
   const cleanKode = input.kode_rekening_dpa.trim();
   const cleanNama = input.nama_kegiatan.trim();
   const cleanPptk = input.pptk_nama.trim();
@@ -267,6 +276,7 @@ export async function saveMasterKegiatan(
       const updated: MasterKegiatanDpa = {
         ...state.masterKegiatan[idx],
         fiscal_year: input.fiscal_year,
+        tahap_dpa: cleanTahap,
         kode_rekening_dpa: cleanKode,
         nama_kegiatan: cleanNama,
         pptk_nama: cleanPptk,
@@ -294,18 +304,20 @@ export async function saveMasterKegiatan(
     const dup = state.masterKegiatan.some(
       (m) =>
         m.fiscal_year === input.fiscal_year &&
+        (m.tahap_dpa || 'DPA Murni').toLowerCase() === cleanTahap.toLowerCase() &&
         m.kode_rekening_dpa.toLowerCase() === cleanKode.toLowerCase() &&
         m.sumber_anggaran.toLowerCase() === cleanSumber.toLowerCase(),
     );
     if (dup) {
       throw new Error(
-        `Kode Rekening DPA "${cleanKode}" dengan sumber anggaran "${cleanSumber}" sudah terdaftar.`,
+        `Kode Rekening "${cleanKode}" (${cleanSumber} · ${cleanTahap}) sudah terdaftar. Gunakan Tahap DPA berbeda (mis. DPA Perubahan) jika tidak ingin menimpa.`,
       );
     }
 
     const created: MasterKegiatanDpa = {
       id: uid('mst'),
       fiscal_year: input.fiscal_year,
+      tahap_dpa: cleanTahap,
       kode_rekening_dpa: cleanKode,
       nama_kegiatan: cleanNama,
       pptk_nama: cleanPptk,
@@ -326,6 +338,7 @@ export async function saveMasterKegiatan(
       .from('master_kegiatan_dpa')
       .update({
         fiscal_year: input.fiscal_year,
+        tahap_dpa: cleanTahap,
         kode_rekening_dpa: cleanKode,
         nama_kegiatan: cleanNama,
         pptk_nama: cleanPptk,
@@ -354,6 +367,7 @@ export async function saveMasterKegiatan(
     .from('master_kegiatan_dpa')
     .insert({
       fiscal_year: input.fiscal_year,
+      tahap_dpa: cleanTahap,
       kode_rekening_dpa: cleanKode,
       nama_kegiatan: cleanNama,
       pptk_nama: cleanPptk,
@@ -757,6 +771,7 @@ export async function exportWorkflowToExcel(
   const wsMaster = wb.addWorksheet('master');
   wsMaster.columns = [
     { header: 'No', key: 'no', width: 6 },
+    { header: 'Tahap DPA', key: 'tahap', width: 18 },
     { header: 'No Kode Rekening DPA Kegiatan', key: 'kode', width: 26 },
     { header: 'Nama Kegiatan', key: 'nama', width: 52 },
     { header: 'PPTK', key: 'pptk', width: 30 },
@@ -767,6 +782,7 @@ export async function exportWorkflowToExcel(
   snapshot.masterKegiatan.forEach((m, idx) => {
     wsMaster.addRow({
       no: idx + 1,
+      tahap: m.tahap_dpa || 'DPA Murni',
       kode: m.kode_rekening_dpa,
       nama: m.nama_kegiatan,
       pptk: m.pptk_nama,
@@ -1034,6 +1050,7 @@ export async function importMasterFromExcel(
 ): Promise<ExcelImportResult> {
   const { headers, rows } = await readWorksheetRows(file, ['master', 'database master']);
 
+  const idxTahap = findColumnIndex(headers, ['Tahap DPA', 'Jenis DPA', 'Tahap']);
   const idxKode = findColumnIndex(headers, [
     'No Kode Rekening DPA Kegiatan',
     'Kode Rekening DPA Kegiatan',
@@ -1056,6 +1073,7 @@ export async function importMasterFromExcel(
 
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i];
+    const tahap = (idxTahap >= 0 ? cellToText(row[idxTahap]) : '') || 'DPA Murni';
     const kode = cellToText(row[idxKode]);
     const nama = cellToText(row[idxNama]);
     const pptk = idxPptk >= 0 ? cellToText(row[idxPptk]) : '';
@@ -1070,6 +1088,7 @@ export async function importMasterFromExcel(
     const existing = params.existingMaster.find(
       (m) =>
         m.fiscal_year === params.fiscalYear &&
+        (m.tahap_dpa || 'DPA Murni').toLowerCase() === tahap.toLowerCase() &&
         m.kode_rekening_dpa.toLowerCase() === kode.toLowerCase() &&
         m.sumber_anggaran.toLowerCase() === sumber.toLowerCase(),
     );
@@ -1079,6 +1098,7 @@ export async function importMasterFromExcel(
         {
           id: existing?.id,
           fiscal_year: params.fiscalYear,
+          tahap_dpa: tahap,
           kode_rekening_dpa: kode,
           nama_kegiatan: nama,
           pptk_nama: pptk || existing?.pptk_nama || '-',
@@ -1358,6 +1378,7 @@ export async function downloadWorkflowTemplateExcel(
     const ws = wb.addWorksheet('master');
     ws.columns = [
       { header: 'No', key: 'no', width: 6 },
+      { header: 'Tahap DPA', key: 'tahap', width: 18 },
       { header: 'No Kode Rekening DPA Kegiatan', key: 'kode', width: 28 },
       { header: 'Nama Kegiatan', key: 'nama', width: 52 },
       { header: 'PPTK', key: 'pptk', width: 28 },
@@ -1367,6 +1388,7 @@ export async function downloadWorkflowTemplateExcel(
     ws.getRow(1).font = { bold: true };
     ws.addRow({
       no: 1,
+      tahap: 'DPA Murni',
       kode: '02.2.01.0022',
       nama: 'Pengadaan Obat, Bahan Habis Pakai, Bahan Medis Habis Pakai, Vaksin, Makanan dan Minuman di Fasilitas Kesehatan',
       pptk: 'Ida Rosidah, SKM, M.H.Kes',

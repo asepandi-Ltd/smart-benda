@@ -8,6 +8,7 @@ import phase7AuditBatch2Sql from '../../supabase/migrations/007_audit_remediatio
 import phase8AuditBatch3Sql from '../../supabase/migrations/008_audit_remediation_batch3.sql?raw';
 import phase9AuditBatch4Sql from '../../supabase/migrations/009_audit_remediation_batch4.sql?raw';
 import phase10WorkflowSql from '../../supabase/migrations/010_workflow_master_lra_bku.sql?raw';
+import phase11DpaPerubahanSql from '../../supabase/migrations/011_dpa_perubahan.sql?raw';
 
 export const PHASE_1_SCHEMA_SQL = phase1SchemaSql;
 export const PHASE_2_SCHEMA_SQL = phase2SchemaSql;
@@ -19,3 +20,4 @@ export const PHASE_7_AUDIT_BATCH2_SQL = phase7AuditBatch2Sql;
 export const PHASE_8_AUDIT_BATCH3_SQL = phase8AuditBatch3Sql;
 export const PHASE_9_AUDIT_BATCH4_SQL = phase9AuditBatch4Sql;
 export const PHASE_10_WORKFLOW_SQL = phase10WorkflowSql;
+export const PHASE_11_DPA_PERUBAHAN_SQL = phase11DpaPerubahanSql;

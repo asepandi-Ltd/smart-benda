@@ -22,10 +22,11 @@ import {
   saveMasterKegiatan,
 } from '../../services/workflowService.ts';
 import type { Profile } from '../../types/smartbpp.ts';
-import type {
-  BkuTransaksiItem,
-  LraRekeningItem,
-  MasterKegiatanDpa,
+import {
+  TAHAP_DPA_OPTIONS,
+  type BkuTransaksiItem,
+  type LraRekeningItem,
+  type MasterKegiatanDpa,
 } from '../../types/workflow.ts';
 
 interface MasterKegiatanViewProps {
@@ -60,6 +61,7 @@ export function MasterKegiatanView({
   onProceedToLra,
 }: MasterKegiatanViewProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [tahapDpa, setTahapDpa] = useState<string>('DPA Murni');
   const [kodeRekeningDpa, setKodeRekeningDpa] = useState('');
   const [namaKegiatan, setNamaKegiatan] = useState('');
   const [pptkNama, setPptkNama] = useState('');
@@ -68,6 +70,7 @@ export function MasterKegiatanView({
 
   const [search, setSearch] = useState('');
   const [filterSumber, setFilterSumber] = useState('ALL');
+  const [filterTahap, setFilterTahap] = useState('ALL');
   const [submitting, setSubmitting] = useState(false);
   const [importing, setImporting] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(
@@ -111,12 +114,23 @@ export function MasterKegiatanView({
     return map;
   }, [masterKegiatan, lraItems, bkuItems]);
 
+  const uniqueTahapList = useMemo(() => {
+    const set = new Set<string>(TAHAP_DPA_OPTIONS);
+    masterKegiatan.forEach((m) => {
+      if (m.tahap_dpa?.trim()) set.add(m.tahap_dpa.trim());
+    });
+    return Array.from(set);
+  }, [masterKegiatan]);
+
   const filteredMaster = useMemo(() => {
     const q = search.trim().toLowerCase();
     return masterKegiatan.filter((m) => {
+      const mTahap = m.tahap_dpa?.trim() || 'DPA Murni';
       if (filterSumber !== 'ALL' && m.sumber_anggaran !== filterSumber) return false;
+      if (filterTahap !== 'ALL' && mTahap !== filterTahap) return false;
       if (!q) return true;
       return (
+        mTahap.toLowerCase().includes(q) ||
         m.kode_rekening_dpa.toLowerCase().includes(q) ||
         m.nama_kegiatan.toLowerCase().includes(q) ||
         m.pptk_nama.toLowerCase().includes(q) ||
@@ -124,10 +138,11 @@ export function MasterKegiatanView({
         m.sumber_anggaran.toLowerCase().includes(q)
       );
     });
-  }, [masterKegiatan, search, filterSumber]);
+  }, [masterKegiatan, search, filterSumber, filterTahap]);
 
   const resetForm = () => {
     setEditingId(null);
+    setTahapDpa('DPA Murni');
     setKodeRekeningDpa('');
     setNamaKegiatan('');
     setPptkNama('');
@@ -138,6 +153,24 @@ export function MasterKegiatanView({
   const handleEdit = (item: MasterKegiatanDpa) => {
     setFeedback(null);
     setEditingId(item.id);
+    setTahapDpa(item.tahap_dpa?.trim() || 'DPA Murni');
+    setKodeRekeningDpa(item.kode_rekening_dpa);
+    setNamaKegiatan(item.nama_kegiatan);
+    setPptkNama(item.pptk_nama);
+    setPptkNip(item.pptk_nip);
+    setSumberAnggaran(item.sumber_anggaran);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleCloneToDpaPerubahan = (item: MasterKegiatanDpa) => {
+    setFeedback({
+      type: 'success',
+      text: `Formulir diisi dari "${item.kode_rekening_dpa}" untuk dibuat sebagai DPA Perubahan baru (tidak menimpa ${item.tahap_dpa || 'DPA Murni'}). Silakan sesuaikan bila perlu lalu simpan.`,
+    });
+    setEditingId(null);
+    setTahapDpa(
+      (item.tahap_dpa || 'DPA Murni') === 'DPA Murni' ? 'DPA Perubahan' : 'DPA Perubahan 2',
+    );
     setKodeRekeningDpa(item.kode_rekening_dpa);
     setNamaKegiatan(item.nama_kegiatan);
     setPptkNama(item.pptk_nama);
@@ -155,6 +188,7 @@ export function MasterKegiatanView({
         {
           id: editingId ?? undefined,
           fiscal_year: fiscalYear,
+          tahap_dpa: tahapDpa,
           kode_rekening_dpa: kodeRekeningDpa,
           nama_kegiatan: namaKegiatan,
           pptk_nama: pptkNama,
@@ -379,6 +413,27 @@ export function MasterKegiatanView({
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           <div>
             <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-200">
+              Tahap DPA <span className="text-rose-500">*</span>
+            </label>
+            <select
+              value={tahapDpa}
+              onChange={(e) => setTahapDpa(e.target.value)}
+              aria-label="Tahap DPA"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs font-semibold text-slate-900 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
+            >
+              {uniqueTahapList.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+              Pilih <strong>DPA Perubahan</strong> untuk menambah perubahan tanpa menimpa DPA Murni.
+            </p>
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-200">
               No Kode Rekening DPA Kegiatan <span className="text-rose-500">*</span>
             </label>
             <input
@@ -387,47 +442,6 @@ export function MasterKegiatanView({
               placeholder="Contoh: 02.2.01.0022"
               value={kodeRekeningDpa}
               onChange={(e) => setKodeRekeningDpa(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 font-mono text-xs text-slate-900 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
-            />
-          </div>
-
-          <div className="md:col-span-2">
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-200">
-              Nama Kegiatan <span className="text-rose-500">*</span>
-            </label>
-            <input
-              type="text"
-              required
-              placeholder="Contoh: Pengadaan Obat, Bahan Habis Pakai, Bahan Medis Habis Pakai..."
-              value={namaKegiatan}
-              onChange={(e) => setNamaKegiatan(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-900 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
-            />
-          </div>
-
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-200">
-              Nama PPTK <span className="text-rose-500">*</span>
-            </label>
-            <input
-              type="text"
-              required
-              placeholder="Contoh: Ida Rosidah, SKM, M.H.Kes"
-              value={pptkNama}
-              onChange={(e) => setPptkNama(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-900 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
-            />
-          </div>
-
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-200">
-              NIP PPTK
-            </label>
-            <input
-              type="text"
-              placeholder="Contoh: 198508172 201001 2 008"
-              value={pptkNip}
-              onChange={(e) => setPptkNip(e.target.value)}
               className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 font-mono text-xs text-slate-900 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
             />
           </div>
@@ -460,6 +474,47 @@ export function MasterKegiatanView({
                 </button>
               ))}
             </div>
+          </div>
+
+          <div className="lg:col-span-3">
+            <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-200">
+              Nama Kegiatan <span className="text-rose-500">*</span>
+            </label>
+            <input
+              type="text"
+              required
+              placeholder="Contoh: Pengadaan Obat, Bahan Habis Pakai, Bahan Medis Habis Pakai..."
+              value={namaKegiatan}
+              onChange={(e) => setNamaKegiatan(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-900 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-200">
+              Nama PPTK <span className="text-rose-500">*</span>
+            </label>
+            <input
+              type="text"
+              required
+              placeholder="Contoh: Ida Rosidah, SKM, M.H.Kes"
+              value={pptkNama}
+              onChange={(e) => setPptkNama(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-900 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
+            />
+          </div>
+
+          <div className="md:col-span-2 lg:col-span-2">
+            <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-200">
+              NIP PPTK
+            </label>
+            <input
+              type="text"
+              placeholder="Contoh: 198508172 201001 2 008"
+              value={pptkNip}
+              onChange={(e) => setPptkNip(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 font-mono text-xs text-slate-900 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
+            />
           </div>
         </div>
 
@@ -505,6 +560,20 @@ export function MasterKegiatanView({
                 className="w-60 rounded-xl border border-slate-200 bg-slate-50/70 py-2 pr-3 pl-8 text-xs text-slate-800 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
               />
             </div>
+
+            <select
+              value={filterTahap}
+              onChange={(e) => setFilterTahap(e.target.value)}
+              aria-label="Filter Tahap DPA"
+              className="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-medium text-slate-700 focus:border-[#7C3AED] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-slate-200"
+            >
+              <option value="ALL">Semua Tahap DPA</option>
+              {uniqueTahapList.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
 
             <select
               value={filterSumber}
@@ -557,8 +626,19 @@ export function MasterKegiatanView({
                       <td className="px-4 py-3.5 font-medium text-slate-500 tabular-nums dark:text-slate-400">
                         {idx + 1}
                       </td>
-                      <td className="px-4 py-3.5 font-mono font-semibold text-[#7C3AED] whitespace-nowrap dark:text-violet-300">
-                        {item.kode_rekening_dpa}
+                      <td className="px-4 py-3.5 whitespace-nowrap">
+                        <div className="font-mono font-semibold text-[#7C3AED] dark:text-violet-300">
+                          {item.kode_rekening_dpa}
+                        </div>
+                        <span
+                          className={`mt-1 inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-bold ${
+                            (item.tahap_dpa || 'DPA Murni') === 'DPA Murni'
+                              ? 'bg-violet-50 text-[#7C3AED] dark:bg-violet-500/15 dark:text-violet-300'
+                              : 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300'
+                          }`}
+                        >
+                          {item.tahap_dpa || 'DPA Murni'}
+                        </span>
                       </td>
                       <td className="max-w-md px-4 py-3.5 font-medium text-slate-900 dark:text-white">
                         <div>{item.nama_kegiatan}</div>
@@ -589,6 +669,15 @@ export function MasterKegiatanView({
                       </td>
                       <td className="px-4 py-3.5 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleCloneToDpaPerubahan(item)}
+                            title="Salin data ini ke formulir sebagai DPA Perubahan tanpa menimpa DPA sebelumnya"
+                            className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50/70 px-2.5 py-1.5 text-[11px] font-semibold text-amber-700 hover:bg-amber-100 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
+                          >
+                            <Plus className="h-3 w-3" />
+                            <span>DPA Perubahan</span>
+                          </button>
                           <button
                             type="button"
                             onClick={() => onProceedToLra(item.id)}

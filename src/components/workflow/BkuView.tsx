@@ -647,7 +647,8 @@ export function BkuView({
               <option value="">-- Pilih Kode Rekening DPA Kegiatan --</option>
               {masterKegiatan.map((m) => (
                 <option key={m.id} value={m.id}>
-                  {m.kode_rekening_dpa} [{m.sumber_anggaran}] — {m.nama_kegiatan}
+                  {m.kode_rekening_dpa} [{m.tahap_dpa || 'DPA Murni'} · {m.sumber_anggaran}] —{' '}
+                  {m.nama_kegiatan}
                 </option>
               ))}
             </select>
