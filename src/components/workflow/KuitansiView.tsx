@@ -33,7 +33,6 @@ interface KuitansiViewProps {
 
 function buildEmptySignatories(): Pick<
   KuitansiFormValues,
-  | 'sudah_terima_dari'
   | 'kota_tanggal'
   | 'ppk_skpd_nama'
   | 'ppk_skpd_nip'
@@ -51,7 +50,6 @@ function buildEmptySignatories(): Pick<
   | 'penerima_identitas'
 > {
   return {
-    sudah_terima_dari: '',
     kota_tanggal: '',
     ppk_skpd_nama: '',
     ppk_skpd_nip: '',
@@ -145,6 +143,8 @@ export function KuitansiView({
     no_keg: '',
     instansi_header: 'DINAS KESEHATAN KOTA SUKABUMI',
     instansi_alamat: 'Jalan Suryakencana No. 45 Telp/Fax (0266) 221213 – Sukabumi 43114',
+    sudah_terima_dari:
+      'Bendahara Pengeluaran Pembantu Bidang Sumber Daya Kesehatan, Dinas Kesehatan Kota Sukabumi Th 2026',
     terbilang_custom: '',
     untuk_pembayaran: '',
     nominal: 0,
@@ -154,6 +154,7 @@ export function KuitansiView({
 
   // Setiap kali transaksi BKU dipilih/diganti:
   // - Tarik data transaksi (No KW, No Keg, Terbilang, Untuk, Nominal, Tanggal) secara otomatis
+  // - Isi template "Sudah Terima dari" otomatis agar tidak perlu diketik ulang
   // - Kosongkan seluruh pejabat penandatangan agar selalu diketik manual setiap membuat kuitansi
   useEffect(() => {
     if (!activeBku) return;
@@ -170,10 +171,15 @@ export function KuitansiView({
       ? `${uraianSub} dalam rangka sub kegiatan ${namaKeg}`
       : uraianSub;
 
+    const bidangText = activeMaster?.bidang?.trim() || 'Bidang Sumber Daya Kesehatan';
+    const tahunAnggaran = activeBku.fiscal_year || 2026;
+    const templateSudahTerima = `Bendahara Pengeluaran Pembantu ${bidangText}, Dinas Kesehatan Kota Sukabumi Th ${tahunAnggaran}`;
+
     setForm((prev) => ({
       ...prev,
       no_kw: activeBku.no_ls_sipd || activeBku.no_sp2d || '',
       no_keg: composedNoKeg,
+      sudah_terima_dari: templateSudahTerima,
       terbilang_custom: formatTerbilangKuitansi(activeBku.anggaran_dicairkan),
       untuk_pembayaran: composedUntuk,
       nominal: activeBku.anggaran_dicairkan,
@@ -385,7 +391,7 @@ export function KuitansiView({
         <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-4">
           <div className="lg:col-span-2">
             <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-              Sudah Terima dari (Ketik Manual)
+              Sudah Terima dari (Template Otomatis, Dapat Diedit)
             </label>
             <input
               type="text"
@@ -762,7 +768,7 @@ export function KuitansiView({
               </div>
 
               {/* BARIS NOMINAL RP (KOTAK JAJAR GENJANG KIRI) & TEMPAT/TANGGAL (KANAN) */}
-              <div className="mt-5 flex items-end justify-between pr-6">
+              <div className="mt-3 flex items-end justify-between pr-4">
                 {/* Kotak Jajar Genjang Rp */}
                 <div className="pl-2">
                   <div
@@ -781,7 +787,7 @@ export function KuitansiView({
 
                 {/* Kota & Tanggal di atas Yang Menerima */}
                 <div className="w-[24%] text-center text-[12px]">
-                  <div className="inline-flex items-center justify-center gap-3">
+                  <div className="inline-flex items-center justify-center gap-2.5">
                     <span>
                       {form.kota_tanggal ? (
                         form.kota_tanggal.endsWith(',')
@@ -796,8 +802,8 @@ export function KuitansiView({
                 </div>
               </div>
 
-              {/* BAGIAN BAWAH: 4 KOLOM TANDA TANGAN PEJABAT & PENERIMA */}
-              <div className="mt-2 grid grid-cols-4 gap-2 text-center text-[11.5px] leading-snug">
+              {/* BAGIAN BAWAH: 4 KOLOM TANDA TANGAN PEJABAT & PENERIMA (JARAK RAPAT KE NOMINAL, RUANG LUAS UNTUK MATERAI) */}
+              <div className="mt-1 grid grid-cols-4 gap-2 text-center text-[11.5px] leading-snug">
                 {/* Kolom 1: Menyetujui KPA */}
                 <div className="flex flex-col justify-between">
                   <div>
@@ -806,7 +812,7 @@ export function KuitansiView({
                       {form.kpa_jabatan ? `${form.kpa_jabatan},` : 'Kuasa Pengguna Anggaran,'}
                     </div>
                   </div>
-                  <div className="mt-14">
+                  <div className="mt-24">
                     {form.kpa_nama ? (
                       <div className="font-bold underline decoration-black underline-offset-2">
                         {form.kpa_nama}
@@ -826,7 +832,7 @@ export function KuitansiView({
                     <div>Mengetahui:</div>
                     <div>{form.pptk_jabatan ? `${form.pptk_jabatan},` : 'PPTK,'}</div>
                   </div>
-                  <div className="mt-14">
+                  <div className="mt-24">
                     {form.pptk_nama ? (
                       <div className="font-bold underline decoration-black underline-offset-2">
                         {form.pptk_nama}
@@ -846,7 +852,7 @@ export function KuitansiView({
                     <div>Yang membayarkan:</div>
                     <div>{form.bpp_jabatan ? `${form.bpp_jabatan},` : 'BPP Bidang SDK,'}</div>
                   </div>
-                  <div className="mt-14">
+                  <div className="mt-24">
                     {form.bpp_nama ? (
                       <div className="font-bold underline decoration-black underline-offset-2">
                         {form.bpp_nama}
@@ -868,7 +874,7 @@ export function KuitansiView({
                     </div>
                     <div>Yang Menerima,</div>
                   </div>
-                  <div className="mt-14">
+                  <div className="mt-24">
                     {form.penerima_nama ? (
                       <div className="font-bold underline decoration-black underline-offset-2">
                         {form.penerima_nama}
