@@ -1,17 +1,24 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   AlertCircle,
   ArrowRight,
   BarChart3,
   CheckCircle2,
+  Download,
   Pencil,
   Plus,
   RotateCcw,
   Search,
   Trash2,
+  Upload,
 } from 'lucide-react';
 import { formatRupiah } from '../../lib/format.ts';
-import { deleteLraRekening, saveLraRekening } from '../../services/workflowService.ts';
+import {
+  deleteLraRekening,
+  downloadWorkflowTemplateExcel,
+  importLraFromExcel,
+  saveLraRekening,
+} from '../../services/workflowService.ts';
 import type { Profile } from '../../types/smartbpp.ts';
 import type {
   BkuTransaksiItem,
@@ -65,6 +72,7 @@ export function LraView({
   const [search, setSearch] = useState('');
   const [filterMasterId, setFilterMasterId] = useState<string>('ALL');
   const [submitting, setSubmitting] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(
     null,
   );
@@ -203,6 +211,36 @@ export function LraView({
     }
   };
 
+  const handleImportExcel = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setFeedback(null);
+    setImporting(true);
+    try {
+      const res = await importLraFromExcel(file, {
+        fiscalYear,
+        actorId: profile.id,
+        existingMaster: masterKegiatan,
+        existingLra: lraItems,
+        useLocal,
+      });
+      await onDataChanged();
+      const detailErr = res.errors.length > 0 ? ` Catatan: ${res.errors.slice(0, 2).join(' ')}` : '';
+      setFeedback({
+        type: res.inserted + res.updated > 0 ? 'success' : 'error',
+        text: `Impor Excel LRA selesai: ${res.inserted} baru, ${res.updated} diperbarui, ${res.skipped} dilewati.${detailErr}`,
+      });
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Gagal mengimpor file Excel LRA.',
+      });
+    } finally {
+      setImporting(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Header Langkah 2 */}
@@ -225,14 +263,40 @@ export function LraView({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => onProceedToBku()}
-          className="inline-flex items-center gap-2 rounded-xl bg-linear-to-r from-[#7C3AED] to-[#9333EA] px-4 py-2.5 text-xs font-semibold text-white shadow-sm shadow-violet-600/25 transition-opacity hover:opacity-95"
-        >
-          <span>Lanjut ke Langkah 3: Input BKU</span>
-          <ArrowRight className="h-3.5 w-3.5" />
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void downloadWorkflowTemplateExcel('lra')}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-[#2B3052] dark:bg-[#15182D] dark:text-slate-200 dark:hover:bg-[#242847]"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>Template</span>
+          </button>
+
+          <label
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300 ${
+              importing ? 'pointer-events-none opacity-60' : ''
+            }`}
+          >
+            <Upload className="h-3.5 w-3.5" />
+            <span>{importing ? 'Mengunggah...' : 'Unggah Excel'}</span>
+            <input
+              type="file"
+              accept=".xlsx,.xls"
+              onChange={(e) => void handleImportExcel(e)}
+              className="hidden"
+            />
+          </label>
+
+          <button
+            type="button"
+            onClick={() => onProceedToBku()}
+            className="inline-flex items-center gap-2 rounded-xl bg-linear-to-r from-[#7C3AED] to-[#9333EA] px-4 py-2.5 text-xs font-semibold text-white shadow-sm shadow-violet-600/25 transition-opacity hover:opacity-95"
+          >
+            <span>Lanjut ke Langkah 3: Input BKU</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
       </div>
 
       {/* Kartu Ringkasan LRA */}

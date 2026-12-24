@@ -1,12 +1,13 @@
 import ExcelJS from 'exceljs';
 import { supabase } from '../lib/supabase.ts';
-import type {
-  BkuTransaksiItem,
-  BulanKegiatan,
-  JenisPembayaranBku,
-  LraRekeningItem,
-  MasterKegiatanDpa,
-  WorkflowSnapshot,
+import {
+  BULAN_INDONESIA,
+  type BkuTransaksiItem,
+  type BulanKegiatan,
+  type JenisPembayaranBku,
+  type LraRekeningItem,
+  type MasterKegiatanDpa,
+  type WorkflowSnapshot,
 } from '../types/workflow.ts';
 
 const STORAGE_KEY = 'smart_benda_workflow_v1';
@@ -854,6 +855,582 @@ export async function exportWorkflowToExcel(
   const a = document.createElement('a');
   a.href = url;
   a.download = `SMART_BENDA_BKU_TA_${fiscalYear}.xlsx`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+// ============================================================================
+// IMPOR EXCEL & UNDUH TEMPLATE UNTUK MASTER, LRA, DAN BKU
+// ============================================================================
+
+export interface ExcelImportResult {
+  inserted: number;
+  updated: number;
+  skipped: number;
+  errors: string[];
+}
+
+function normalizeHeader(value: unknown): string {
+  return String(value ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+}
+
+function cellToText(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  if (value instanceof Date) {
+    return value.toISOString().slice(0, 10);
+  }
+  if (typeof value === 'object') {
+    const obj = value as { text?: string; result?: unknown; richText?: { text: string }[] };
+    if (Array.isArray(obj.richText)) {
+      return obj.richText.map((r) => r.text).join('').trim();
+    }
+    if (typeof obj.text === 'string') return obj.text.trim();
+    if (obj.result !== undefined) return cellToText(obj.result);
+  }
+  return String(value).trim();
+}
+
+function cellToNumber(value: unknown): number {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
+  const text = cellToText(value);
+  if (!text) return 0;
+  // Tangani format angka Indonesia (1.000.000 atau 1.000.000,50) maupun internasional
+  const stripped = text.replace(/rp/gi, '').replace(/\s+/g, '');
+  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(stripped)) {
+    return Number(stripped.replace(/\./g, '').replace(',', '.')) || 0;
+  }
+  if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(stripped)) {
+    return Number(stripped.replace(/,/g, '')) || 0;
+  }
+  const clean = stripped.replace(/[^\d.-]/g, '');
+  return Number(clean) || 0;
+}
+
+function cellToIsoDate(value: unknown): string {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    return value.toISOString().slice(0, 10);
+  }
+  const text = cellToText(value);
+  if (!text) return new Date().toISOString().slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}/.test(text)) {
+    return text.slice(0, 10);
+  }
+  const dmy = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(text);
+  if (dmy) {
+    return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+  }
+  const parsed = new Date(text);
+  if (!Number.isNaN(parsed.getTime())) {
+    return parsed.toISOString().slice(0, 10);
+  }
+  return new Date().toISOString().slice(0, 10);
+}
+
+function resolveBulanFromInput(rawBulan: string, isoDate: string): BulanKegiatan {
+  const clean = rawBulan.trim().toLowerCase();
+  if (clean) {
+    const matched = BULAN_INDONESIA.find(
+      (b) => b.toLowerCase() === clean || b.toLowerCase().startsWith(clean.slice(0, 3)),
+    );
+    if (matched) return matched;
+  }
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(isoDate);
+  const idx = m ? Math.max(0, Math.min(11, Number(m[2]) - 1)) : new Date().getMonth();
+  return BULAN_INDONESIA[idx] ?? 'Januari';
+}
+
+function resolveJenisPembayaran(raw: string): JenisPembayaranBku {
+  const clean = raw.trim().toUpperCase();
+  if (clean === 'GU') return 'GU';
+  if (clean === 'UP/GU' || clean === 'UP' || clean === 'UPGU') return 'UP/GU';
+  return 'LS';
+}
+
+async function readWorksheetRows(
+  file: File,
+  preferredSheetNames: string[],
+): Promise<{ headers: string[]; rows: unknown[][] }> {
+  const buffer = await file.arrayBuffer();
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(buffer);
+
+  let ws = wb.worksheets.find((sheet) =>
+    preferredSheetNames.some((n) => sheet.name.trim().toLowerCase() === n.toLowerCase()),
+  );
+  if (!ws) {
+    ws = wb.worksheets[0];
+  }
+  if (!ws) {
+    throw new Error('File Excel tidak memiliki sheet yang dapat dibaca.');
+  }
+
+  let headerRowIndex = -1;
+  let headers: string[] = [];
+
+  for (let r = 1; r <= Math.min(15, ws.rowCount); r++) {
+    const row = ws.getRow(r);
+    const vals: string[] = [];
+    let nonEmptyCount = 0;
+    for (let c = 1; c <= Math.max(row.cellCount, 12); c++) {
+      const txt = cellToText(row.getCell(c).value);
+      vals.push(txt);
+      if (txt) nonEmptyCount++;
+    }
+    if (nonEmptyCount >= 2) {
+      headerRowIndex = r;
+      headers = vals;
+      break;
+    }
+  }
+
+  if (headerRowIndex === -1) {
+    throw new Error('Baris header kolom tidak ditemukan di file Excel.');
+  }
+
+  const rows: unknown[][] = [];
+  for (let r = headerRowIndex + 1; r <= ws.rowCount; r++) {
+    const row = ws.getRow(r);
+    const vals: unknown[] = [];
+    let hasValue = false;
+    for (let c = 1; c <= headers.length; c++) {
+      const v = row.getCell(c).value;
+      if (cellToText(v) !== '') hasValue = true;
+      vals.push(v);
+    }
+    if (hasValue) rows.push(vals);
+  }
+
+  return { headers, rows };
+}
+
+function findColumnIndex(headers: string[], aliases: string[]): number {
+  const normHeaders = headers.map(normalizeHeader);
+  for (const alias of aliases) {
+    const target = normalizeHeader(alias);
+    const exact = normHeaders.findIndex((h) => h === target);
+    if (exact !== -1) return exact;
+  }
+  for (const alias of aliases) {
+    const target = normalizeHeader(alias);
+    const partial = normHeaders.findIndex((h) => h.includes(target));
+    if (partial !== -1) return partial;
+  }
+  return -1;
+}
+
+export async function importMasterFromExcel(
+  file: File,
+  params: {
+    fiscalYear: number;
+    bidang: string;
+    actorId: string | null;
+    existingMaster: MasterKegiatanDpa[];
+    useLocal: boolean;
+  },
+): Promise<ExcelImportResult> {
+  const { headers, rows } = await readWorksheetRows(file, ['master', 'database master']);
+
+  const idxKode = findColumnIndex(headers, [
+    'No Kode Rekening DPA Kegiatan',
+    'Kode Rekening DPA Kegiatan',
+    'Kode Rekening DPA',
+    'Kode DPA',
+    'Kode Rekening Kegiatan',
+  ]);
+  const idxNama = findColumnIndex(headers, ['Nama Kegiatan', 'Kegiatan', 'Uraian Kegiatan']);
+  const idxPptk = findColumnIndex(headers, ['PPTK', 'Nama PPTK']);
+  const idxNip = findColumnIndex(headers, ['NIP PPTK', 'NIP']);
+  const idxSumber = findColumnIndex(headers, ['Sumber Anggaran', 'Sumber Dana', 'Sumber']);
+
+  if (idxKode === -1 || idxNama === -1) {
+    throw new Error(
+      'Kolom wajib "No Kode Rekening DPA Kegiatan" dan "Nama Kegiatan" tidak ditemukan pada Excel.',
+    );
+  }
+
+  const result: ExcelImportResult = { inserted: 0, updated: 0, skipped: 0, errors: [] };
+
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    const kode = cellToText(row[idxKode]);
+    const nama = cellToText(row[idxNama]);
+    const pptk = idxPptk >= 0 ? cellToText(row[idxPptk]) : '';
+    const nip = idxNip >= 0 ? cellToText(row[idxNip]) : '';
+    const sumber = (idxSumber >= 0 ? cellToText(row[idxSumber]) : '') || 'APBD';
+
+    if (!kode || !nama) {
+      result.skipped++;
+      continue;
+    }
+
+    const existing = params.existingMaster.find(
+      (m) =>
+        m.fiscal_year === params.fiscalYear &&
+        m.kode_rekening_dpa.toLowerCase() === kode.toLowerCase() &&
+        m.sumber_anggaran.toLowerCase() === sumber.toLowerCase(),
+    );
+
+    try {
+      await saveMasterKegiatan(
+        {
+          id: existing?.id,
+          fiscal_year: params.fiscalYear,
+          kode_rekening_dpa: kode,
+          nama_kegiatan: nama,
+          pptk_nama: pptk || existing?.pptk_nama || '-',
+          pptk_nip: nip || existing?.pptk_nip || '',
+          sumber_anggaran: sumber,
+          bidang: params.bidang,
+          actor_id: params.actorId,
+        },
+        params.useLocal,
+      );
+      if (existing) result.updated++;
+      else result.inserted++;
+    } catch (err) {
+      result.skipped++;
+      result.errors.push(
+        `Baris ${i + 2}: ${err instanceof Error ? err.message : 'Gagal impor baris.'}`,
+      );
+    }
+  }
+
+  return result;
+}
+
+export async function importLraFromExcel(
+  file: File,
+  params: {
+    fiscalYear: number;
+    actorId: string | null;
+    existingMaster: MasterKegiatanDpa[];
+    existingLra: LraRekeningItem[];
+    useLocal: boolean;
+  },
+): Promise<ExcelImportResult> {
+  const { headers, rows } = await readWorksheetRows(file, ['LRA', 'Laporan Realisasi Anggaran']);
+
+  const idxKodeKeg = findColumnIndex(headers, [
+    'Kode Rekening Kegiatan',
+    'No Kode Rekening DPA Kegiatan',
+    'Kode Rekening DPA',
+    'Kode DPA',
+  ]);
+  const idxSumber = findColumnIndex(headers, ['Sumber Anggaran', 'Sumber Dana']);
+  const idxKodeSub = findColumnIndex(headers, [
+    'Kode Rekening Sub Kegiatan',
+    'Kode Sub Kegiatan',
+    'Sub Kegiatan',
+  ]);
+  const idxUraian = findColumnIndex(headers, [
+    'Nama Uraian Kegiatan',
+    'Uraian Kegiatan',
+    'Uraian Sub Kegiatan',
+    'Uraian',
+  ]);
+  const idxPagu = findColumnIndex(headers, ['Pagu Anggaran (Rp)', 'Pagu Anggaran', 'Pagu']);
+
+  if (idxKodeKeg === -1 || idxKodeSub === -1 || idxUraian === -1) {
+    throw new Error(
+      'Kolom wajib "Kode Rekening Kegiatan", "Kode Rekening Sub Kegiatan", dan "Nama Uraian Kegiatan" tidak ditemukan pada Excel.',
+    );
+  }
+
+  const result: ExcelImportResult = { inserted: 0, updated: 0, skipped: 0, errors: [] };
+
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    const kodeKeg = cellToText(row[idxKodeKeg]);
+    const sumber = idxSumber >= 0 ? cellToText(row[idxSumber]) : '';
+    const kodeSub = cellToText(row[idxKodeSub]);
+    const uraian = cellToText(row[idxUraian]);
+    const pagu = idxPagu >= 0 ? cellToNumber(row[idxPagu]) : 0;
+
+    if (!kodeKeg || !kodeSub || !uraian) {
+      result.skipped++;
+      continue;
+    }
+
+    const master =
+      params.existingMaster.find(
+        (m) =>
+          m.kode_rekening_dpa.toLowerCase() === kodeKeg.toLowerCase() &&
+          (!sumber || m.sumber_anggaran.toLowerCase() === sumber.toLowerCase()),
+      ) ??
+      params.existingMaster.find(
+        (m) => m.kode_rekening_dpa.toLowerCase() === kodeKeg.toLowerCase(),
+      );
+
+    if (!master) {
+      result.skipped++;
+      result.errors.push(
+        `Baris ${i + 2}: Kode Rekening Kegiatan "${kodeKeg}" belum ada di Database Master.`,
+      );
+      continue;
+    }
+
+    const existing = params.existingLra.find(
+      (l) =>
+        l.master_kegiatan_id === master.id &&
+        l.kode_rekening_sub_kegiatan.toLowerCase() === kodeSub.toLowerCase(),
+    );
+
+    try {
+      await saveLraRekening(
+        {
+          id: existing?.id,
+          fiscal_year: params.fiscalYear,
+          master_kegiatan_id: master.id,
+          kode_rekening_kegiatan: master.kode_rekening_dpa,
+          kode_rekening_sub_kegiatan: kodeSub,
+          uraian_kegiatan: uraian,
+          pagu_anggaran: pagu,
+          actor_id: params.actorId,
+        },
+        params.useLocal,
+      );
+      if (existing) result.updated++;
+      else result.inserted++;
+    } catch (err) {
+      result.skipped++;
+      result.errors.push(
+        `Baris ${i + 2}: ${err instanceof Error ? err.message : 'Gagal impor baris LRA.'}`,
+      );
+    }
+  }
+
+  return result;
+}
+
+export async function importBkuFromExcel(
+  file: File,
+  params: {
+    fiscalYear: number;
+    actorId: string | null;
+    existingMaster: MasterKegiatanDpa[];
+    existingLra: LraRekeningItem[];
+    existingBku: BkuTransaksiItem[];
+    useLocal: boolean;
+  },
+): Promise<ExcelImportResult> {
+  const { headers, rows } = await readWorksheetRows(file, ['bku', 'Buku Kas Umum']);
+
+  const idxTgl = findColumnIndex(headers, ['Tanggal LS', 'Tanggal Pembuatan LS', 'Tanggal']);
+  const idxNoLs = findColumnIndex(headers, ['No LS (SIPD)', 'No LS', 'Nomor LS']);
+  const idxBulan = findColumnIndex(headers, ['Bulan Kegiatan', 'Bulan']);
+  const idxJenis = findColumnIndex(headers, ['Jenis Pembayaran', 'Jenis']);
+  const idxSp2d = findColumnIndex(headers, ['No SP2D', 'SP2D']);
+  const idxKodeKeg = findColumnIndex(headers, [
+    'Kode Rekening DPA Kegiatan',
+    'Kode Rekening Kegiatan',
+    'Kode DPA',
+  ]);
+  const idxKodeSub = findColumnIndex(headers, [
+    'Kode Rekening Sub Kegiatan',
+    'Kode Sub Kegiatan',
+  ]);
+  const idxPagu = findColumnIndex(headers, ['Pagu Anggaran (Rp)', 'Pagu Anggaran', 'Pagu']);
+  const idxCair = findColumnIndex(headers, [
+    'Anggaran Dicairkan (Rp)',
+    'Anggaran yang Dicairkan',
+    'Anggaran Dicairkan',
+    'Dicairkan',
+    'Nominal',
+  ]);
+  const idxSaldo = findColumnIndex(headers, [
+    'Saldo Kode Rekening (Rp)',
+    'Saldo Kode Rekening Terkait',
+    'Saldo Kode Rekening',
+    'Saldo',
+  ]);
+
+  if (idxNoLs === -1 || idxKodeKeg === -1 || idxKodeSub === -1 || idxCair === -1) {
+    throw new Error(
+      'Kolom wajib BKU ("No LS", "Kode Rekening DPA Kegiatan", "Kode Rekening Sub Kegiatan", "Anggaran Dicairkan") tidak ditemukan pada Excel.',
+    );
+  }
+
+  const result: ExcelImportResult = { inserted: 0, updated: 0, skipped: 0, errors: [] };
+  const runningRealisasiByLra = new Map<string, number>();
+  for (const b of params.existingBku) {
+    runningRealisasiByLra.set(
+      b.lra_item_id,
+      (runningRealisasiByLra.get(b.lra_item_id) ?? 0) + b.anggaran_dicairkan,
+    );
+  }
+
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    const noLs = cellToText(row[idxNoLs]);
+    const kodeKeg = cellToText(row[idxKodeKeg]);
+    const kodeSub = cellToText(row[idxKodeSub]);
+    const cair = cellToNumber(row[idxCair]);
+
+    if (!noLs || !kodeKeg || !kodeSub || cair <= 0) {
+      result.skipped++;
+      continue;
+    }
+
+    const master = params.existingMaster.find(
+      (m) => m.kode_rekening_dpa.toLowerCase() === kodeKeg.toLowerCase(),
+    );
+    if (!master) {
+      result.skipped++;
+      result.errors.push(
+        `Baris ${i + 2}: Kode DPA "${kodeKeg}" belum terdaftar di Database Master.`,
+      );
+      continue;
+    }
+
+    const lra = params.existingLra.find(
+      (l) =>
+        l.master_kegiatan_id === master.id &&
+        l.kode_rekening_sub_kegiatan.toLowerCase() === kodeSub.toLowerCase(),
+    );
+    if (!lra) {
+      result.skipped++;
+      result.errors.push(
+        `Baris ${i + 2}: Sub Kegiatan "${kodeSub}" pada DPA "${kodeKeg}" belum terdaftar di LRA.`,
+      );
+      continue;
+    }
+
+    const tanggalLs = idxTgl >= 0 ? cellToIsoDate(row[idxTgl]) : new Date().toISOString().slice(0, 10);
+    const bulan = resolveBulanFromInput(
+      idxBulan >= 0 ? cellToText(row[idxBulan]) : '',
+      tanggalLs,
+    );
+    const jenis = resolveJenisPembayaran(idxJenis >= 0 ? cellToText(row[idxJenis]) : 'LS');
+    const noSp2d = idxSp2d >= 0 ? cellToText(row[idxSp2d]) : '';
+    const pagu = idxPagu >= 0 && cellToNumber(row[idxPagu]) > 0 ? cellToNumber(row[idxPagu]) : lra.pagu_anggaran;
+
+    const prevRealisasi = runningRealisasiByLra.get(lra.id) ?? 0;
+    const computedSaldo =
+      idxSaldo >= 0 && cellToText(row[idxSaldo]) !== ''
+        ? cellToNumber(row[idxSaldo])
+        : pagu - prevRealisasi - cair;
+
+    try {
+      await saveBkuTransaksi(
+        {
+          fiscal_year: params.fiscalYear,
+          tanggal_ls: tanggalLs,
+          no_ls_sipd: noLs,
+          bulan_kegiatan: bulan,
+          jenis_pembayaran: jenis,
+          no_sp2d: noSp2d,
+          master_kegiatan_id: master.id,
+          kode_rekening_dpa: master.kode_rekening_dpa,
+          lra_item_id: lra.id,
+          kode_rekening_sub_kegiatan: lra.kode_rekening_sub_kegiatan,
+          uraian_sub_kegiatan: lra.uraian_kegiatan,
+          pagu_anggaran: pagu,
+          anggaran_dicairkan: cair,
+          saldo_kode_rekening: computedSaldo,
+          actor_id: params.actorId,
+        },
+        params.useLocal,
+      );
+      runningRealisasiByLra.set(lra.id, prevRealisasi + cair);
+      result.inserted++;
+    } catch (err) {
+      result.skipped++;
+      result.errors.push(
+        `Baris ${i + 2}: ${err instanceof Error ? err.message : 'Gagal impor baris BKU.'}`,
+      );
+    }
+  }
+
+  return result;
+}
+
+export async function downloadWorkflowTemplateExcel(
+  target: 'master' | 'lra' | 'bku',
+): Promise<void> {
+  const wb = new ExcelJS.Workbook();
+  wb.creator = 'SMART BENDA';
+
+  if (target === 'master') {
+    const ws = wb.addWorksheet('master');
+    ws.columns = [
+      { header: 'No', key: 'no', width: 6 },
+      { header: 'No Kode Rekening DPA Kegiatan', key: 'kode', width: 28 },
+      { header: 'Nama Kegiatan', key: 'nama', width: 52 },
+      { header: 'PPTK', key: 'pptk', width: 28 },
+      { header: 'NIP PPTK', key: 'nip', width: 24 },
+      { header: 'Sumber Anggaran', key: 'sumber', width: 18 },
+    ];
+    ws.getRow(1).font = { bold: true };
+    ws.addRow({
+      no: 1,
+      kode: '02.2.01.0022',
+      nama: 'Pengadaan Obat, Bahan Habis Pakai, Bahan Medis Habis Pakai, Vaksin, Makanan dan Minuman di Fasilitas Kesehatan',
+      pptk: 'Ida Rosidah, SKM, M.H.Kes',
+      nip: '198508172 201001 2 008',
+      sumber: 'DBHCHT',
+    });
+  } else if (target === 'lra') {
+    const ws = wb.addWorksheet('LRA');
+    ws.columns = [
+      { header: 'No', key: 'no', width: 6 },
+      { header: 'Kode Rekening Kegiatan', key: 'kodeKeg', width: 24 },
+      { header: 'Sumber Anggaran', key: 'sumber', width: 18 },
+      { header: 'Kode Rekening Sub Kegiatan', key: 'kodeSub', width: 26 },
+      { header: 'Nama Uraian Kegiatan', key: 'uraian', width: 44 },
+      { header: 'Pagu Anggaran (Rp)', key: 'pagu', width: 22 },
+    ];
+    ws.getRow(1).font = { bold: true };
+    ws.addRow({
+      no: 1,
+      kodeKeg: '02.2.01.0022',
+      sumber: 'DBHCHT',
+      kodeSub: '5.1.02.01.01.0037',
+      uraian: 'Belanja Obat-Obatan-Obat',
+      pagu: 250000000,
+    });
+  } else {
+    const ws = wb.addWorksheet('bku');
+    ws.columns = [
+      { header: 'No', key: 'no', width: 6 },
+      { header: 'Tanggal LS', key: 'tanggal', width: 14 },
+      { header: 'No LS (SIPD)', key: 'noLs', width: 44 },
+      { header: 'Bulan Kegiatan', key: 'bulan', width: 16 },
+      { header: 'Jenis Pembayaran', key: 'jenis', width: 18 },
+      { header: 'No SP2D', key: 'sp2d', width: 42 },
+      { header: 'Kode Rekening DPA Kegiatan', key: 'kodeKeg', width: 26 },
+      { header: 'Kode Rekening Sub Kegiatan', key: 'kodeSub', width: 26 },
+      { header: 'Pagu Anggaran (Rp)', key: 'pagu', width: 20 },
+      { header: 'Anggaran Dicairkan (Rp)', key: 'cair', width: 22 },
+      { header: 'Saldo Kode Rekening (Rp)', key: 'saldo', width: 22 },
+    ];
+    ws.getRow(1).font = { bold: true };
+    ws.addRow({
+      no: 1,
+      tanggal: '2026-07-24',
+      noLs: '32.72/03.0/000108/LS/1.02.0.00.0.00.01.0000/P2/5/2026',
+      bulan: 'Juli',
+      jenis: 'LS',
+      sp2d: '32.72/04.0/000108/LS/1.02.0.00.0.00.01.0000/P2/7/2026',
+      kodeKeg: '02.2.01.0022',
+      kodeSub: '5.1.02.01.01.0037',
+      pagu: 250000000,
+      cair: 45245265,
+      saldo: 204754735,
+    });
+  }
+
+  const buffer = await wb.xlsx.writeBuffer();
+  const blob = new Blob([buffer], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `Template_${target.toUpperCase()}_SMART_BENDA.xlsx`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
