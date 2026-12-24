@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ChangeEvent } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ChevronLeft,
@@ -6,7 +6,6 @@ import {
   Eraser,
   FileText,
   Printer,
-  Upload,
   UserCheck,
 } from 'lucide-react';
 import { formatRupiah } from '../../lib/format.ts';
@@ -68,49 +67,6 @@ function buildEmptySignatories(): Pick<
   };
 }
 
-function LambangDaerahMonokromSvg() {
-  return (
-    <svg
-      viewBox="0 0 64 64"
-      className="h-11 w-11 -rotate-90 text-slate-900"
-      fill="none"
-      aria-label="Lambang Daerah"
-    >
-      {/* Perisai Lambang Daerah Bergaya Monokrom Resmi */}
-      <path
-        d="M12 10 H52 V32 C52 46 32 56 32 56 C32 56 12 46 12 32 Z"
-        stroke="currentColor"
-        strokeWidth="3"
-        fill="#F8FAFC"
-      />
-      <path
-        d="M16 14 H48 V31 C48 42 32 51 32 51 C32 51 16 42 16 31 Z"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        fill="none"
-      />
-      {/* Bintang di tengah atas */}
-      <polygon
-        points="32,18 34.2,23 39.6,23.4 35.4,26.9 36.8,32.2 32,29.3 27.2,32.2 28.6,26.9 24.4,23.4 29.8,23"
-        fill="currentColor"
-      />
-      {/* Pita bawah */}
-      <path
-        d="M18 39 Q32 45 46 39"
-        stroke="currentColor"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-      <path
-        d="M22 44 Q32 48 42 44"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
 export function KuitansiView({
   selectedBkuId,
   masterKegiatan,
@@ -137,7 +93,6 @@ export function KuitansiView({
   const activeMaster = activeBku ? masterById.get(activeBku.master_kegiatan_id) ?? null : null;
   const activeLra = activeBku ? lraById.get(activeBku.lra_item_id) ?? null : null;
 
-  const [customLogoUrl, setCustomLogoUrl] = useState<string | null>(null);
   const [form, setForm] = useState<KuitansiFormValues>(() => ({
     no_kw: '',
     no_keg: '',
@@ -207,18 +162,6 @@ export function KuitansiView({
       pptk_nama: activeMaster.pptk_nama,
       pptk_nip: activeMaster.pptk_nip,
     }));
-  };
-
-  const handleLogoUpload = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setCustomLogoUrl(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
   };
 
   const handlePrint = () => {
@@ -364,17 +307,6 @@ export function KuitansiView({
                 <span>Isi PPTK dari Master ({activeMaster.pptk_nama})</span>
               </button>
             )}
-
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-[#2B3052] dark:text-slate-300 dark:hover:bg-white/5">
-              <Upload className="h-3.5 w-3.5" />
-              <span>Logo Kiri</span>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={handleLogoUpload}
-                className="hidden"
-              />
-            </label>
 
             <button
               type="button"
@@ -666,15 +598,11 @@ export function KuitansiView({
               </div>
 
               <div className="flex h-[68px] shrink-0 items-center justify-center border-t-[1.5px] border-black p-1.5">
-                {customLogoUrl ? (
-                  <img
-                    src={customLogoUrl}
-                    alt="Logo Instansi"
-                    className="h-12 w-12 -rotate-90 object-contain grayscale"
-                  />
-                ) : (
-                  <LambangDaerahMonokromSvg />
-                )}
+                <img
+                  src="/assets/logo-kota-sukabumi.webp"
+                  alt="Logo Pemerintah Kota Sukabumi"
+                  className="h-12 w-12 -rotate-90 object-contain"
+                />
               </div>
             </div>
 
