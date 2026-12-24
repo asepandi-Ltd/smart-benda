@@ -647,8 +647,7 @@ export function BkuView({
               <option value="">-- Pilih Kode Rekening DPA Kegiatan --</option>
               {masterKegiatan.map((m) => (
                 <option key={m.id} value={m.id}>
-                  {m.kode_rekening_dpa} [{m.tahap_dpa || 'DPA Murni'} · {m.sumber_anggaran}] —{' '}
-                  {m.nama_kegiatan}
+                  {m.kode_rekening_dpa} [{m.tahap_dpa || 'DPA Murni'}] — {m.nama_kegiatan}
                 </option>
               ))}
             </select>
@@ -681,7 +680,8 @@ export function BkuView({
               </option>
               {availableLraForMaster.map((l) => (
                 <option key={l.id} value={l.id}>
-                  {l.kode_rekening_sub_kegiatan} — {l.uraian_kegiatan}
+                  {l.kode_rekening_sub_kegiatan}
+                  {l.sumber_anggaran ? ` (${l.sumber_anggaran})` : ''} — {l.uraian_kegiatan}
                 </option>
               ))}
             </select>
@@ -883,8 +883,10 @@ export function BkuView({
                   </td>
                 </tr>
               ) : (
-                filteredBku.map((item, idx) => {
+              filteredBku.map((item, idx) => {
                   const master = masterById.get(item.master_kegiatan_id);
+                  const lra = lraById.get(item.lra_item_id);
+                  const sumber = lra?.sumber_anggaran || master?.sumber_anggaran || '';
                   return (
                     <tr
                       key={item.id}
@@ -929,7 +931,7 @@ export function BkuView({
                       <td className="max-w-xs px-3.5 py-3.5">
                         <div className="font-mono text-[11px] font-semibold text-[#7C3AED] dark:text-violet-300">
                           {item.kode_rekening_dpa}
-                          {master?.sumber_anggaran ? `_${master.sumber_anggaran}` : ''}.
+                          {sumber ? `_${sumber}` : ''}.
                           {item.kode_rekening_sub_kegiatan}
                         </div>
                         <div className="mt-0.5 font-medium text-slate-800 dark:text-slate-100">

@@ -114,7 +114,8 @@ export function KuitansiView({
   useEffect(() => {
     if (!activeBku) return;
 
-    const sumber = activeMaster?.sumber_anggaran?.trim() ?? '';
+    const sumber =
+      activeLra?.sumber_anggaran?.trim() || activeMaster?.sumber_anggaran?.trim() || '';
     const kodeDpa = activeBku.kode_rekening_dpa.trim();
     const kodeSub = activeBku.kode_rekening_sub_kegiatan.trim();
     const composedNoKeg = sumber ? `${kodeDpa}_${sumber}.${kodeSub}` : `${kodeDpa}.${kodeSub}`;

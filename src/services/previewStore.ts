@@ -53,6 +53,7 @@ const PREVIEW_BPP_ID = 'preview-bpp-001';
 const PREVIEW_PPTK_ID = 'preview-pptk-001';
 const PREVIEW_BPP_SDK_ID = 'preview-bpp-sdk-001';
 const PREVIEW_PPTK_SDK_ID = 'preview-pptk-sdk-001';
+const PREVIEW_TANTI_ID = 'preview-tanti-001';
 const DEFAULT_BIDANG = 'Bidang Pelayanan Kesehatan';
 const BIDANG_SDK = 'Bidang Sumber Daya Kesehatan';
 
@@ -1832,6 +1833,17 @@ const LOCAL_AUTH_STORAGE_KEY = 'smart_benda_local_auth_v1';
 
 const DEFAULT_LOCAL_AUTH_ACCOUNTS: LocalAuthAccount[] = [
   {
+    id: PREVIEW_TANTI_ID,
+    username: 'anti',
+    email: 'anti@dinkes.id',
+    password: '123456',
+    full_name: 'Tanti Oktriana',
+    nip: '',
+    role: 'BPP',
+    bidang: BIDANG_SDK,
+    is_active: true,
+  },
+  {
     id: PREVIEW_BPP_SDK_ID,
     username: 'bpp.sdk',
     email: 'bpp.sdk@dinkes.go.id',
@@ -1889,7 +1901,20 @@ function readLocalAuthAccounts(): LocalAuthAccount[] {
       return DEFAULT_LOCAL_AUTH_ACCOUNTS;
     }
     const parsed = JSON.parse(raw) as LocalAuthAccount[];
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_LOCAL_AUTH_ACCOUNTS;
+    if (!Array.isArray(parsed) || parsed.length === 0) {
+      return DEFAULT_LOCAL_AUTH_ACCOUNTS;
+    }
+    // Pastikan akun bawaan terbaru (seperti anti@dinkes.id) otomatis tersedia
+    const existingEmails = new Set(parsed.map((a) => a.email.toLowerCase()));
+    const missingDefaults = DEFAULT_LOCAL_AUTH_ACCOUNTS.filter(
+      (d) => !existingEmails.has(d.email.toLowerCase()),
+    );
+    if (missingDefaults.length > 0) {
+      const merged = [...missingDefaults, ...parsed];
+      window.localStorage.setItem(LOCAL_AUTH_STORAGE_KEY, JSON.stringify(merged));
+      return merged;
+    }
+    return parsed;
   } catch {
     return DEFAULT_LOCAL_AUTH_ACCOUNTS;
   }

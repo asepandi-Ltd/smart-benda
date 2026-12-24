@@ -66,10 +66,8 @@ export function MasterKegiatanView({
   const [namaKegiatan, setNamaKegiatan] = useState('');
   const [pptkNama, setPptkNama] = useState('');
   const [pptkNip, setPptkNip] = useState('');
-  const [sumberAnggaran, setSumberAnggaran] = useState('');
 
   const [search, setSearch] = useState('');
-  const [filterSumber, setFilterSumber] = useState('ALL');
   const [filterTahap, setFilterTahap] = useState('ALL');
   const [submitting, setSubmitting] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -77,13 +75,13 @@ export function MasterKegiatanView({
     null,
   );
 
-  const uniqueSumberList = useMemo(() => {
+  const uniqueSumberCount = useMemo(() => {
     const set = new Set<string>();
-    masterKegiatan.forEach((m) => {
-      if (m.sumber_anggaran.trim()) set.add(m.sumber_anggaran.trim());
+    lraItems.forEach((l) => {
+      if (l.sumber_anggaran?.trim()) set.add(l.sumber_anggaran.trim());
     });
-    return Array.from(set).sort();
-  }, [masterKegiatan]);
+    return set.size;
+  }, [lraItems]);
 
   const uniquePptkCount = useMemo(() => {
     const set = new Set<string>();
@@ -126,7 +124,6 @@ export function MasterKegiatanView({
     const q = search.trim().toLowerCase();
     return masterKegiatan.filter((m) => {
       const mTahap = m.tahap_dpa?.trim() || 'DPA Murni';
-      if (filterSumber !== 'ALL' && m.sumber_anggaran !== filterSumber) return false;
       if (filterTahap !== 'ALL' && mTahap !== filterTahap) return false;
       if (!q) return true;
       return (
@@ -134,11 +131,10 @@ export function MasterKegiatanView({
         m.kode_rekening_dpa.toLowerCase().includes(q) ||
         m.nama_kegiatan.toLowerCase().includes(q) ||
         m.pptk_nama.toLowerCase().includes(q) ||
-        m.pptk_nip.toLowerCase().includes(q) ||
-        m.sumber_anggaran.toLowerCase().includes(q)
+        m.pptk_nip.toLowerCase().includes(q)
       );
     });
-  }, [masterKegiatan, search, filterSumber, filterTahap]);
+  }, [masterKegiatan, search, filterTahap]);
 
   const resetForm = () => {
     setEditingId(null);
@@ -147,7 +143,6 @@ export function MasterKegiatanView({
     setNamaKegiatan('');
     setPptkNama('');
     setPptkNip('');
-    setSumberAnggaran('');
   };
 
   const handleEdit = (item: MasterKegiatanDpa) => {
@@ -158,7 +153,6 @@ export function MasterKegiatanView({
     setNamaKegiatan(item.nama_kegiatan);
     setPptkNama(item.pptk_nama);
     setPptkNip(item.pptk_nip);
-    setSumberAnggaran(item.sumber_anggaran);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -175,7 +169,6 @@ export function MasterKegiatanView({
     setNamaKegiatan(item.nama_kegiatan);
     setPptkNama(item.pptk_nama);
     setPptkNip(item.pptk_nip);
-    setSumberAnggaran(item.sumber_anggaran);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -193,7 +186,6 @@ export function MasterKegiatanView({
           nama_kegiatan: namaKegiatan,
           pptk_nama: pptkNama,
           pptk_nip: pptkNip,
-          sumber_anggaran: sumberAnggaran,
           bidang: profile.bidang,
           actor_id: profile.id,
         },
@@ -282,8 +274,8 @@ export function MasterKegiatanView({
               Database Master DPA Kegiatan
             </h2>
             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              Input No Kode Rekening DPA Kegiatan, Nama Kegiatan, PPTK, NIP PPTK, dan Sumber
-              Anggaran sebagai referensi utama LRA, BKU, dan Kuitansi.
+              Input Tahap DPA, No Kode Rekening DPA Kegiatan, Nama Kegiatan, PPTK, dan NIP PPTK
+              sebagai referensi utama LRA, BKU, dan Kuitansi.
             </p>
           </div>
         </div>
@@ -354,14 +346,14 @@ export function MasterKegiatanView({
 
         <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-[#2B3052] dark:bg-[#1D213B]">
           <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-            <span>Sumber Anggaran Aktif</span>
+            <span>Sub Kegiatan di LRA</span>
             <Wallet className="h-4 w-4 text-emerald-500" />
           </div>
           <div className="mt-2 font-display text-2xl font-bold text-slate-900 tabular-nums dark:text-white">
-            {uniqueSumberList.length}
+            {lraItems.length}
           </div>
           <p className="mt-1 truncate text-[11px] text-slate-500 dark:text-slate-400">
-            {uniqueSumberList.length > 0 ? uniqueSumberList.join(', ') : 'Belum ada sumber dana'}
+            {uniqueSumberCount} sumber anggaran pada LRA
           </p>
         </div>
       </div>
@@ -448,35 +440,19 @@ export function MasterKegiatanView({
 
           <div>
             <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-200">
-              Sumber Anggaran <span className="text-rose-500">*</span>
+              Nama PPTK <span className="text-rose-500">*</span>
             </label>
             <input
               type="text"
               required
-              placeholder="Ketik atau pilih di bawah (mis. DBHCHT)"
-              value={sumberAnggaran}
-              onChange={(e) => setSumberAnggaran(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs font-semibold text-slate-900 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
+              placeholder="Contoh: Ida Rosidah, SKM, M.H.Kes"
+              value={pptkNama}
+              onChange={(e) => setPptkNama(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-900 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
             />
-            <div className="mt-1.5 flex flex-wrap gap-1">
-              {SUMBER_ANGGARAN_SUGGESTIONS.map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  onClick={() => setSumberAnggaran(item)}
-                  className={`rounded-md px-2 py-0.5 text-[10px] font-semibold transition-colors ${
-                    sumberAnggaran === item
-                      ? 'bg-[#7C3AED] text-white'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-[#252A4B] dark:text-slate-300 dark:hover:bg-[#2F355E]'
-                  }`}
-                >
-                  {item}
-                </button>
-              ))}
-            </div>
           </div>
 
-          <div className="lg:col-span-3">
+          <div className="md:col-span-2 lg:col-span-2">
             <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-200">
               Nama Kegiatan <span className="text-rose-500">*</span>
             </label>
@@ -491,20 +467,6 @@ export function MasterKegiatanView({
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-200">
-              Nama PPTK <span className="text-rose-500">*</span>
-            </label>
-            <input
-              type="text"
-              required
-              placeholder="Contoh: Ida Rosidah, SKM, M.H.Kes"
-              value={pptkNama}
-              onChange={(e) => setPptkNama(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-900 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
-            />
-          </div>
-
-          <div className="md:col-span-2 lg:col-span-2">
             <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-200">
               NIP PPTK
             </label>
@@ -574,20 +536,6 @@ export function MasterKegiatanView({
                 </option>
               ))}
             </select>
-
-            <select
-              value={filterSumber}
-              onChange={(e) => setFilterSumber(e.target.value)}
-              aria-label="Filter Sumber Anggaran"
-              className="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-medium text-slate-700 focus:border-[#7C3AED] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-slate-200"
-            >
-              <option value="ALL">Semua Sumber Anggaran</option>
-              {uniqueSumberList.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
           </div>
         </div>
 
@@ -599,7 +547,6 @@ export function MasterKegiatanView({
                 <th className="px-4 py-3">No Kode Rekening DPA</th>
                 <th className="px-4 py-3">Nama Kegiatan</th>
                 <th className="px-4 py-3">PPTK &amp; NIP</th>
-                <th className="px-4 py-3">Sumber Anggaran</th>
                 <th className="px-4 py-3 text-right">Total Pagu LRA</th>
                 <th className="px-4 py-3 text-right">Aksi</th>
               </tr>
@@ -608,7 +555,7 @@ export function MasterKegiatanView({
               {filteredMaster.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={7}
+                    colSpan={6}
                     className="px-4 py-10 text-center text-xs text-slate-500 dark:text-slate-400"
                   >
                     Belum ada data Database Master Kegiatan. Silakan tambahkan pada formulir di
@@ -653,11 +600,6 @@ export function MasterKegiatanView({
                         <div className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
                           {item.pptk_nip ? `NIP. ${item.pptk_nip}` : 'NIP belum diisi'}
                         </div>
-                      </td>
-                      <td className="px-4 py-3.5 whitespace-nowrap">
-                        <span className="inline-flex items-center rounded-lg bg-cyan-50 px-2.5 py-1 text-[11px] font-semibold text-cyan-700 dark:bg-cyan-500/15 dark:text-cyan-300">
-                          {item.sumber_anggaran}
-                        </span>
                       </td>
                       <td className="px-4 py-3.5 text-right font-semibold text-slate-900 tabular-nums whitespace-nowrap dark:text-white">
                         <div>{formatRupiah(st.pagu)}</div>

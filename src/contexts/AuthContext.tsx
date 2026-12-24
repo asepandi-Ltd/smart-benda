@@ -188,8 +188,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await signInWithEmail(email, password);
       setPreviewMode(false);
       return { error: null };
-    } catch (err) {
-      return { error: err instanceof Error ? err.message : 'Gagal masuk ke sistem.' };
+    } catch (supabaseErr) {
+      // Fallback ke akun lokal apabila akun Supabase belum dikonfirmasi atau belum dimigrasi
+      try {
+        const localProfile = authenticateLocalAccount(email, password);
+        setAuthError(null);
+        setSchemaMissing(false);
+        setPreviewMode(true);
+        setProfile(
+          bidangOverride ? { ...localProfile, bidang: bidangOverride } : localProfile,
+        );
+        return { error: null };
+      } catch {
+        return {
+          error:
+            supabaseErr instanceof Error ? supabaseErr.message : 'Gagal masuk ke sistem.',
+        };
+      }
     }
   };
 

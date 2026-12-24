@@ -55,6 +55,7 @@ function createInitialDemoSnapshot(): WorkflowSnapshot {
       fiscal_year: 2026,
       master_kegiatan_id: master1Id,
       kode_rekening_kegiatan: '02.2.01.0022',
+      sumber_anggaran: 'DBHCHT',
       kode_rekening_sub_kegiatan: '5.1.02.01.01.0037',
       uraian_kegiatan: 'Belanja Obat-Obatan-Obat',
       pagu_anggaran: 250_000_000,
@@ -67,6 +68,7 @@ function createInitialDemoSnapshot(): WorkflowSnapshot {
       fiscal_year: 2026,
       master_kegiatan_id: master1Id,
       kode_rekening_kegiatan: '02.2.01.0022',
+      sumber_anggaran: 'DBHCHT',
       kode_rekening_sub_kegiatan: '5.1.02.01.01.0024',
       uraian_kegiatan: 'Belanja Alat/Bahan untuk Kegiatan Kantor - Alat Tulis Kantor',
       pagu_anggaran: 35_000_000,
@@ -116,14 +118,24 @@ function readLocalWorkflow(): WorkflowSnapshot {
       return seed;
     }
     const parsed = JSON.parse(raw) as Partial<WorkflowSnapshot>;
+    const masters: MasterKegiatanDpa[] = Array.isArray(parsed.masterKegiatan)
+      ? parsed.masterKegiatan.map((m) => ({
+          ...m,
+          tahap_dpa: m.tahap_dpa?.trim() || 'DPA Murni',
+        }))
+      : [];
+    const masterById = new Map(masters.map((m) => [m.id, m]));
     return {
-      masterKegiatan: Array.isArray(parsed.masterKegiatan)
-        ? parsed.masterKegiatan.map((m) => ({
-            ...m,
-            tahap_dpa: m.tahap_dpa?.trim() || 'DPA Murni',
+      masterKegiatan: masters,
+      lraItems: Array.isArray(parsed.lraItems)
+        ? parsed.lraItems.map((l) => ({
+            ...l,
+            sumber_anggaran:
+              l.sumber_anggaran?.trim() ||
+              masterById.get(l.master_kegiatan_id)?.sumber_anggaran?.trim() ||
+              '',
           }))
         : [],
-      lraItems: Array.isArray(parsed.lraItems) ? parsed.lraItems : [],
       bkuItems: Array.isArray(parsed.bkuItems) ? parsed.bkuItems : [],
     };
   } catch {
@@ -212,6 +224,7 @@ export async function fetchWorkflowSnapshot(previewMode: boolean): Promise<{
       lraItems: (lraRes.data ?? []).map((row) => ({
         ...row,
         fiscal_year: Number(row.fiscal_year ?? 2026),
+        sumber_anggaran: String(row.sumber_anggaran ?? '').trim(),
         pagu_anggaran: Number(row.pagu_anggaran ?? 0),
       })) as LraRekeningItem[],
       bkuItems: (bkuRes.data ?? []).map((row) => ({
@@ -245,7 +258,7 @@ export interface SaveMasterKegiatanInput {
   nama_kegiatan: string;
   pptk_nama: string;
   pptk_nip: string;
-  sumber_anggaran: string;
+  sumber_anggaran?: string;
   bidang: string;
   actor_id: string | null;
 }
@@ -259,12 +272,11 @@ export async function saveMasterKegiatan(
   const cleanNama = input.nama_kegiatan.trim();
   const cleanPptk = input.pptk_nama.trim();
   const cleanNip = input.pptk_nip.trim();
-  const cleanSumber = input.sumber_anggaran.trim();
+  const cleanSumber = (input.sumber_anggaran ?? '').trim();
 
   if (!cleanKode) throw new Error('No Kode Rekening DPA Kegiatan wajib diisi.');
   if (!cleanNama) throw new Error('Nama Kegiatan wajib diisi.');
   if (!cleanPptk) throw new Error('Nama PPTK wajib diisi.');
-  if (!cleanSumber) throw new Error('Sumber Anggaran wajib diisi.');
 
   if (useLocal || !supabase) {
     const state = readLocalWorkflow();
@@ -305,12 +317,11 @@ export async function saveMasterKegiatan(
       (m) =>
         m.fiscal_year === input.fiscal_year &&
         (m.tahap_dpa || 'DPA Murni').toLowerCase() === cleanTahap.toLowerCase() &&
-        m.kode_rekening_dpa.toLowerCase() === cleanKode.toLowerCase() &&
-        m.sumber_anggaran.toLowerCase() === cleanSumber.toLowerCase(),
+        m.kode_rekening_dpa.toLowerCase() === cleanKode.toLowerCase(),
     );
     if (dup) {
       throw new Error(
-        `Kode Rekening "${cleanKode}" (${cleanSumber} · ${cleanTahap}) sudah terdaftar. Gunakan Tahap DPA berbeda (mis. DPA Perubahan) jika tidak ingin menimpa.`,
+        `Kode Rekening "${cleanKode}" (${cleanTahap}) sudah terdaftar. Gunakan Tahap DPA berbeda (mis. DPA Perubahan) jika tidak ingin menimpa.`,
       );
     }
 
@@ -410,6 +421,7 @@ export interface SaveLraRekeningInput {
   fiscal_year: number;
   master_kegiatan_id: string;
   kode_rekening_kegiatan: string;
+  sumber_anggaran: string;
   kode_rekening_sub_kegiatan: string;
   uraian_kegiatan: string;
   pagu_anggaran: number;
@@ -421,12 +433,16 @@ export async function saveLraRekening(
   useLocal: boolean,
 ): Promise<LraRekeningItem> {
   const cleanKodeKeg = input.kode_rekening_kegiatan.trim();
+  const cleanSumber = input.sumber_anggaran.trim();
   const cleanKodeSub = input.kode_rekening_sub_kegiatan.trim();
   const cleanUraian = input.uraian_kegiatan.trim();
   const pagu = Number(input.pagu_anggaran);
 
   if (!input.master_kegiatan_id || !cleanKodeKeg) {
     throw new Error('Pilih Kode Rekening Kegiatan (Master DPA) terlebih dahulu.');
+  }
+  if (!cleanSumber) {
+    throw new Error('Sumber Anggaran wajib diisi.');
   }
   if (!cleanKodeSub) {
     throw new Error('Kode Rekening Sub Kegiatan wajib diisi.');
@@ -450,6 +466,7 @@ export async function saveLraRekening(
         fiscal_year: input.fiscal_year,
         master_kegiatan_id: input.master_kegiatan_id,
         kode_rekening_kegiatan: cleanKodeKeg,
+        sumber_anggaran: cleanSumber,
         kode_rekening_sub_kegiatan: cleanKodeSub,
         uraian_kegiatan: cleanUraian,
         pagu_anggaran: pagu,
@@ -473,11 +490,12 @@ export async function saveLraRekening(
     const dup = state.lraItems.some(
       (l) =>
         l.master_kegiatan_id === input.master_kegiatan_id &&
-        l.kode_rekening_sub_kegiatan.toLowerCase() === cleanKodeSub.toLowerCase(),
+        l.kode_rekening_sub_kegiatan.toLowerCase() === cleanKodeSub.toLowerCase() &&
+        (l.sumber_anggaran || '').toLowerCase() === cleanSumber.toLowerCase(),
     );
     if (dup) {
       throw new Error(
-        `Kode Rekening Sub Kegiatan "${cleanKodeSub}" sudah ada pada kegiatan "${cleanKodeKeg}".`,
+        `Kode Rekening Sub Kegiatan "${cleanKodeSub}" (${cleanSumber}) sudah ada pada kegiatan "${cleanKodeKeg}".`,
       );
     }
 
@@ -486,6 +504,7 @@ export async function saveLraRekening(
       fiscal_year: input.fiscal_year,
       master_kegiatan_id: input.master_kegiatan_id,
       kode_rekening_kegiatan: cleanKodeKeg,
+      sumber_anggaran: cleanSumber,
       kode_rekening_sub_kegiatan: cleanKodeSub,
       uraian_kegiatan: cleanUraian,
       pagu_anggaran: pagu,
@@ -505,6 +524,7 @@ export async function saveLraRekening(
         fiscal_year: input.fiscal_year,
         master_kegiatan_id: input.master_kegiatan_id,
         kode_rekening_kegiatan: cleanKodeKeg,
+        sumber_anggaran: cleanSumber,
         kode_rekening_sub_kegiatan: cleanKodeSub,
         uraian_kegiatan: cleanUraian,
         pagu_anggaran: pagu,
@@ -522,7 +542,11 @@ export async function saveLraRekening(
       })
       .eq('lra_item_id', input.id);
 
-    return { ...data, pagu_anggaran: Number(data.pagu_anggaran ?? 0) } as LraRekeningItem;
+    return {
+      ...data,
+      sumber_anggaran: String(data.sumber_anggaran ?? cleanSumber).trim(),
+      pagu_anggaran: Number(data.pagu_anggaran ?? 0),
+    } as LraRekeningItem;
   }
 
   const { data, error } = await supabase
@@ -531,6 +555,7 @@ export async function saveLraRekening(
       fiscal_year: input.fiscal_year,
       master_kegiatan_id: input.master_kegiatan_id,
       kode_rekening_kegiatan: cleanKodeKeg,
+      sumber_anggaran: cleanSumber,
       kode_rekening_sub_kegiatan: cleanKodeSub,
       uraian_kegiatan: cleanUraian,
       pagu_anggaran: pagu,
@@ -539,7 +564,11 @@ export async function saveLraRekening(
     .select('*')
     .single();
   if (error) throw new Error(error.message);
-  return { ...data, pagu_anggaran: Number(data.pagu_anggaran ?? 0) } as LraRekeningItem;
+  return {
+    ...data,
+    sumber_anggaran: String(data.sumber_anggaran ?? cleanSumber).trim(),
+    pagu_anggaran: Number(data.pagu_anggaran ?? 0),
+  } as LraRekeningItem;
 }
 
 export async function deleteLraRekening(id: string, useLocal: boolean): Promise<void> {
@@ -776,7 +805,6 @@ export async function exportWorkflowToExcel(
     { header: 'Nama Kegiatan', key: 'nama', width: 52 },
     { header: 'PPTK', key: 'pptk', width: 30 },
     { header: 'NIP PPTK', key: 'nip', width: 26 },
-    { header: 'Sumber Anggaran', key: 'sumber', width: 20 },
   ];
   wsMaster.getRow(1).font = { bold: true };
   snapshot.masterKegiatan.forEach((m, idx) => {
@@ -787,7 +815,6 @@ export async function exportWorkflowToExcel(
       nama: m.nama_kegiatan,
       pptk: m.pptk_nama,
       nip: m.pptk_nip,
-      sumber: m.sumber_anggaran,
     });
   });
 
@@ -814,7 +841,7 @@ export async function exportWorkflowToExcel(
       no: idx + 1,
       kodeKeg: l.kode_rekening_kegiatan,
       namaKeg: master?.nama_kegiatan ?? '-',
-      sumber: master?.sumber_anggaran ?? '-',
+      sumber: l.sumber_anggaran || master?.sumber_anggaran || '-',
       kodeSub: l.kode_rekening_sub_kegiatan,
       uraian: l.uraian_kegiatan,
       pagu: l.pagu_anggaran,
@@ -1089,8 +1116,7 @@ export async function importMasterFromExcel(
       (m) =>
         m.fiscal_year === params.fiscalYear &&
         (m.tahap_dpa || 'DPA Murni').toLowerCase() === tahap.toLowerCase() &&
-        m.kode_rekening_dpa.toLowerCase() === kode.toLowerCase() &&
-        m.sumber_anggaran.toLowerCase() === sumber.toLowerCase(),
+        m.kode_rekening_dpa.toLowerCase() === kode.toLowerCase(),
     );
 
     try {
@@ -1175,15 +1201,9 @@ export async function importLraFromExcel(
       continue;
     }
 
-    const master =
-      params.existingMaster.find(
-        (m) =>
-          m.kode_rekening_dpa.toLowerCase() === kodeKeg.toLowerCase() &&
-          (!sumber || m.sumber_anggaran.toLowerCase() === sumber.toLowerCase()),
-      ) ??
-      params.existingMaster.find(
-        (m) => m.kode_rekening_dpa.toLowerCase() === kodeKeg.toLowerCase(),
-      );
+    const master = params.existingMaster.find(
+      (m) => m.kode_rekening_dpa.toLowerCase() === kodeKeg.toLowerCase(),
+    );
 
     if (!master) {
       result.skipped++;
@@ -1193,10 +1213,13 @@ export async function importLraFromExcel(
       continue;
     }
 
+    const finalSumber = sumber || master.sumber_anggaran || 'APBD';
+
     const existing = params.existingLra.find(
       (l) =>
         l.master_kegiatan_id === master.id &&
-        l.kode_rekening_sub_kegiatan.toLowerCase() === kodeSub.toLowerCase(),
+        l.kode_rekening_sub_kegiatan.toLowerCase() === kodeSub.toLowerCase() &&
+        (l.sumber_anggaran || '').toLowerCase() === finalSumber.toLowerCase(),
     );
 
     try {
@@ -1206,6 +1229,7 @@ export async function importLraFromExcel(
           fiscal_year: params.fiscalYear,
           master_kegiatan_id: master.id,
           kode_rekening_kegiatan: master.kode_rekening_dpa,
+          sumber_anggaran: finalSumber,
           kode_rekening_sub_kegiatan: kodeSub,
           uraian_kegiatan: uraian,
           pagu_anggaran: pagu,
@@ -1383,7 +1407,6 @@ export async function downloadWorkflowTemplateExcel(
       { header: 'Nama Kegiatan', key: 'nama', width: 52 },
       { header: 'PPTK', key: 'pptk', width: 28 },
       { header: 'NIP PPTK', key: 'nip', width: 24 },
-      { header: 'Sumber Anggaran', key: 'sumber', width: 18 },
     ];
     ws.getRow(1).font = { bold: true };
     ws.addRow({
@@ -1393,7 +1416,6 @@ export async function downloadWorkflowTemplateExcel(
       nama: 'Pengadaan Obat, Bahan Habis Pakai, Bahan Medis Habis Pakai, Vaksin, Makanan dan Minuman di Fasilitas Kesehatan',
       pptk: 'Ida Rosidah, SKM, M.H.Kes',
       nip: '198508172 201001 2 008',
-      sumber: 'DBHCHT',
     });
   } else if (target === 'lra') {
     const ws = wb.addWorksheet('LRA');

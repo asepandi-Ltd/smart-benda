@@ -50,6 +50,7 @@ export function WorkflowDashboardView({
     () => new Map(masterKegiatan.map((m) => [m.id, m])),
     [masterKegiatan],
   );
+  const lraById = useMemo(() => new Map(lraItems.map((l) => [l.id, l])), [lraItems]);
 
   const metrics = useMemo(() => {
     const totalPagu = lraItems.reduce((acc, l) => acc + l.pagu_anggaran, 0);
@@ -388,7 +389,7 @@ export function WorkflowDashboardView({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono font-semibold text-[#7C3AED] dark:text-violet-300">
-                      {rk.master.kode_rekening_dpa} ({rk.master.sumber_anggaran})
+                      {rk.master.kode_rekening_dpa} ({rk.master.tahap_dpa || 'DPA Murni'})
                     </span>
                     <span className="font-bold text-slate-800 tabular-nums dark:text-white">
                       {rk.pct.toFixed(1)}%
@@ -449,6 +450,8 @@ export function WorkflowDashboardView({
               ) : (
                 recentBku.map((b) => {
                   const m = masterById.get(b.master_kegiatan_id);
+                  const l = lraById.get(b.lra_item_id);
+                  const sumber = l?.sumber_anggaran || m?.sumber_anggaran || '';
                   return (
                     <tr
                       key={b.id}
@@ -466,7 +469,7 @@ export function WorkflowDashboardView({
                       <td className="px-4 py-3">
                         <div className="font-mono text-[11px] font-semibold text-[#7C3AED] dark:text-violet-300">
                           {b.kode_rekening_dpa}
-                          {m?.sumber_anggaran ? `_${m.sumber_anggaran}` : ''}.
+                          {sumber ? `_${sumber}` : ''}.
                           {b.kode_rekening_sub_kegiatan}
                         </div>
                         <div className="font-medium text-slate-900 dark:text-white">

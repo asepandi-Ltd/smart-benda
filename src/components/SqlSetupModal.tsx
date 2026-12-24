@@ -12,6 +12,7 @@ import {
   PHASE_9_AUDIT_BATCH4_SQL,
   PHASE_10_WORKFLOW_SQL,
   PHASE_11_DPA_PERUBAHAN_SQL,
+  PHASE_12_SUMBER_ON_LRA_SQL,
 } from '../lib/phase1Sql.ts';
 
 interface SqlSetupModalProps {
@@ -32,7 +33,8 @@ export function SqlSetupModal({ open, onClose }: SqlSetupModalProps) {
     | 'batch4'
     | 'workflow10'
     | 'dpa11'
-  >('dpa11');
+    | 'sumber12'
+  >('sumber12');
   const [copied, setCopied] = useState(false);
 
   if (!open) return null;
@@ -58,7 +60,9 @@ export function SqlSetupModal({ open, onClose }: SqlSetupModalProps) {
                       ? PHASE_9_AUDIT_BATCH4_SQL
                       : selectedPhase === 'workflow10'
                         ? PHASE_10_WORKFLOW_SQL
-                        : PHASE_11_DPA_PERUBAHAN_SQL;
+                        : selectedPhase === 'dpa11'
+                          ? PHASE_11_DPA_PERUBAHAN_SQL
+                          : PHASE_12_SUMBER_ON_LRA_SQL;
 
   const handleCopy = async () => {
     try {
@@ -108,6 +112,7 @@ export function SqlSetupModal({ open, onClose }: SqlSetupModalProps) {
                   ['batch4', '009 · Audit B4'],
                   ['workflow10', '010 · Alur Master-LRA-BKU'],
                   ['dpa11', '011 · DPA Perubahan'],
+                  ['sumber12', '012 · Sumber di LRA'],
                 ] as const
               ).map(([key, label]) => (
                 <button

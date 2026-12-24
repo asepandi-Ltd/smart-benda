@@ -28,7 +28,7 @@ export type TahapDpa = (typeof TAHAP_DPA_OPTIONS)[number] | string;
 /**
  * LANGKAH 1: Database Master Kegiatan DPA
  * Berisi: Tahap DPA (DPA Murni / DPA Perubahan), No Kode Rekening DPA Kegiatan,
- * Nama Kegiatan, PPTK, NIP PPTK, dan Sumber Anggaran.
+ * Nama Kegiatan, PPTK, dan NIP PPTK.
  */
 export interface MasterKegiatanDpa {
   id: string;
@@ -38,7 +38,7 @@ export interface MasterKegiatanDpa {
   nama_kegiatan: string;
   pptk_nama: string;
   pptk_nip: string;
-  sumber_anggaran: string;
+  sumber_anggaran?: string;
   bidang: string;
   created_by: string | null;
   created_at: string;
@@ -47,14 +47,15 @@ export interface MasterKegiatanDpa {
 
 /**
  * LANGKAH 2: Laporan Realisasi Anggaran (LRA)
- * Berisi: Kode Rekening Kegiatan (dari Master), Kode Rekening Sub Kegiatan,
- * Nama Uraian Kegiatan, dan Pagu Anggaran.
+ * Berisi: Kode Rekening Kegiatan (dari Master), Sumber Anggaran,
+ * Kode Rekening Sub Kegiatan, Nama Uraian Kegiatan, dan Pagu Anggaran.
  */
 export interface LraRekeningItem {
   id: string;
   fiscal_year: number;
   master_kegiatan_id: string;
   kode_rekening_kegiatan: string;
+  sumber_anggaran: string;
   kode_rekening_sub_kegiatan: string;
   uraian_kegiatan: string;
   pagu_anggaran: number;

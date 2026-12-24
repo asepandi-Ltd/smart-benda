@@ -428,37 +428,35 @@ export function LoginScreen() {
                   <span>{submitting ? 'MEMVERIFIKASI...' : 'MASUK'}</span>
                 </button>
 
-                {!configured && (
-                  <div className="rounded-xl border border-violet-200/80 bg-white/80 p-3 text-[11px] text-slate-700 backdrop-blur-xs dark:border-[#2B3052] dark:bg-[#1D213B]/80 dark:text-slate-300">
-                    <div className="mb-1.5 font-semibold text-slate-900 dark:text-white">
-                      Akun Login &amp; Password Lokal (Klik untuk isi otomatis):
-                    </div>
-                    <div className="space-y-1">
-                      {localAccounts.map((acc) => (
-                        <button
-                          key={acc.id}
-                          type="button"
-                          onClick={() => {
-                            setEmail(acc.username);
-                            setPassword(acc.password);
-                            setSelectedBidang(acc.bidang);
-                          }}
-                          className="flex w-full items-center justify-between rounded-lg border border-slate-200/70 bg-slate-50/80 px-2.5 py-1.5 text-left transition-colors hover:border-violet-300 hover:bg-violet-50/60 dark:border-[#2B3052] dark:bg-[#15182D] dark:hover:border-violet-500/50"
-                        >
-                          <span className="min-w-0 truncate">
-                            <strong className="text-[#7C3AED] dark:text-violet-300">
-                              {acc.role}
-                            </strong>{' '}
-                            · {acc.bidang.replace('Bidang ', '')}
-                          </span>
-                          <span className="ml-2 shrink-0 font-mono text-[10px] text-slate-500 dark:text-slate-400">
-                            {acc.username} / {acc.password}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
+                <div className="rounded-xl border border-violet-200/80 bg-white/80 p-3 text-[11px] text-slate-700 backdrop-blur-xs dark:border-[#2B3052] dark:bg-[#1D213B]/80 dark:text-slate-300">
+                  <div className="mb-1.5 font-semibold text-slate-900 dark:text-white">
+                    Akun Login &amp; Password Tersedia (Klik untuk isi otomatis):
                   </div>
-                )}
+                  <div className="space-y-1">
+                    {localAccounts.map((acc) => (
+                      <button
+                        key={acc.id}
+                        type="button"
+                        onClick={() => {
+                          setEmail(acc.email);
+                          setPassword(acc.password);
+                          setSelectedBidang(acc.bidang);
+                        }}
+                        className="flex w-full items-center justify-between rounded-lg border border-slate-200/70 bg-slate-50/80 px-2.5 py-1.5 text-left transition-colors hover:border-violet-300 hover:bg-violet-50/60 dark:border-[#2B3052] dark:bg-[#15182D] dark:hover:border-violet-500/50"
+                      >
+                        <span className="min-w-0 truncate">
+                          <strong className="text-[#7C3AED] dark:text-violet-300">
+                            {acc.full_name}
+                          </strong>{' '}
+                          ({acc.role})
+                        </span>
+                        <span className="ml-2 shrink-0 font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                          {acc.email} / {acc.password}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
                 <div className="flex items-center justify-between pt-1.5 text-xs font-medium">
                   <button

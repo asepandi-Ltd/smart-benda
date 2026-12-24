@@ -44,6 +44,16 @@ function parseDigits(raw: string): number {
   return cleaned ? Number(cleaned) : 0;
 }
 
+const SUMBER_ANGGARAN_SUGGESTIONS = [
+  'DBHCHT',
+  'DAU',
+  'DAK-NF',
+  'DAK Fisik',
+  'APBD',
+  'BOK',
+  'BLUD',
+];
+
 function formatInputDigits(val: number): string {
   if (!val) return '';
   return new Intl.NumberFormat('id-ID').format(val);
@@ -65,12 +75,14 @@ export function LraView({
   const [masterKegiatanId, setMasterKegiatanId] = useState<string>(
     selectedMasterIdFromNav || masterKegiatan[0]?.id || '',
   );
+  const [sumberAnggaran, setSumberAnggaran] = useState('');
   const [kodeSubKegiatan, setKodeSubKegiatan] = useState('');
   const [uraianKegiatan, setUraianKegiatan] = useState('');
   const [paguAnggaran, setPaguAnggaran] = useState<number>(0);
 
   const [search, setSearch] = useState('');
   const [filterMasterId, setFilterMasterId] = useState<string>('ALL');
+  const [filterSumber, setFilterSumber] = useState<string>('ALL');
   const [submitting, setSubmitting] = useState(false);
   const [importing, setImporting] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(
@@ -104,21 +116,31 @@ export function LraView({
     return map;
   }, [bkuItems]);
 
+  const uniqueSumberList = useMemo(() => {
+    const set = new Set<string>();
+    lraItems.forEach((l) => {
+      if (l.sumber_anggaran?.trim()) set.add(l.sumber_anggaran.trim());
+    });
+    return Array.from(set).sort();
+  }, [lraItems]);
+
   const filteredLra = useMemo(() => {
     const q = search.trim().toLowerCase();
     return lraItems.filter((item) => {
+      const itemSumber = item.sumber_anggaran?.trim() || '';
       if (filterMasterId !== 'ALL' && item.master_kegiatan_id !== filterMasterId) return false;
+      if (filterSumber !== 'ALL' && itemSumber !== filterSumber) return false;
       if (!q) return true;
       const master = masterById.get(item.master_kegiatan_id);
       return (
         item.kode_rekening_kegiatan.toLowerCase().includes(q) ||
         item.kode_rekening_sub_kegiatan.toLowerCase().includes(q) ||
         item.uraian_kegiatan.toLowerCase().includes(q) ||
-        (master?.nama_kegiatan.toLowerCase().includes(q) ?? false) ||
-        (master?.sumber_anggaran.toLowerCase().includes(q) ?? false)
+        itemSumber.toLowerCase().includes(q) ||
+        (master?.nama_kegiatan.toLowerCase().includes(q) ?? false)
       );
     });
-  }, [lraItems, filterMasterId, search, masterById]);
+  }, [lraItems, filterMasterId, filterSumber, search, masterById]);
 
   const summary = useMemo(() => {
     let totalPagu = 0;
@@ -134,6 +156,7 @@ export function LraView({
 
   const resetForm = () => {
     setEditingId(null);
+    setSumberAnggaran('');
     setKodeSubKegiatan('');
     setUraianKegiatan('');
     setPaguAnggaran(0);
@@ -143,6 +166,7 @@ export function LraView({
     setFeedback(null);
     setEditingId(item.id);
     setMasterKegiatanId(item.master_kegiatan_id);
+    setSumberAnggaran(item.sumber_anggaran || '');
     setKodeSubKegiatan(item.kode_rekening_sub_kegiatan);
     setUraianKegiatan(item.uraian_kegiatan);
     setPaguAnggaran(item.pagu_anggaran);
@@ -167,6 +191,7 @@ export function LraView({
           fiscal_year: fiscalYear,
           master_kegiatan_id: selectedMaster.id,
           kode_rekening_kegiatan: selectedMaster.kode_rekening_dpa,
+          sumber_anggaran: sumberAnggaran,
           kode_rekening_sub_kegiatan: kodeSubKegiatan,
           uraian_kegiatan: uraianKegiatan,
           pagu_anggaran: paguAnggaran,
@@ -425,17 +450,46 @@ export function LraView({
               <option value="">-- Pilih Kode Rekening DPA Kegiatan --</option>
               {masterKegiatan.map((m) => (
                 <option key={m.id} value={m.id}>
-                  {m.kode_rekening_dpa} [{m.tahap_dpa || 'DPA Murni'} · {m.sumber_anggaran}] —{' '}
-                  {m.nama_kegiatan}
+                  {m.kode_rekening_dpa} [{m.tahap_dpa || 'DPA Murni'}] — {m.nama_kegiatan}
                 </option>
               ))}
             </select>
             {selectedMaster && (
               <div className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
                 PPTK: <strong className="text-slate-700 dark:text-slate-200">{selectedMaster.pptk_nama}</strong>{' '}
-                · Sumber: <strong className="text-cyan-600 dark:text-cyan-300">{selectedMaster.sumber_anggaran}</strong>
+                · Tahap: <strong className="text-violet-600 dark:text-violet-300">{selectedMaster.tahap_dpa || 'DPA Murni'}</strong>
               </div>
             )}
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-200">
+              Sumber Anggaran <span className="text-rose-500">*</span>
+            </label>
+            <input
+              type="text"
+              required
+              placeholder="Ketik atau pilih di bawah (mis. DBHCHT)"
+              value={sumberAnggaran}
+              onChange={(e) => setSumberAnggaran(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs font-semibold text-slate-900 focus:border-[#7C3AED] focus:bg-white dark:focus:bg-[#1D213B] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-white"
+            />
+            <div className="mt-1.5 flex flex-wrap gap-1">
+              {SUMBER_ANGGARAN_SUGGESTIONS.map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => setSumberAnggaran(item)}
+                  className={`rounded-md px-2 py-0.5 text-[10px] font-semibold transition-colors ${
+                    sumberAnggaran === item
+                      ? 'bg-[#7C3AED] text-white'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-[#252A4B] dark:text-slate-300 dark:hover:bg-[#2F355E]'
+                  }`}
+                >
+                  {item}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div>
@@ -538,7 +592,21 @@ export function LraView({
               <option value="ALL">Semua Kegiatan DPA</option>
               {masterKegiatan.map((m) => (
                 <option key={m.id} value={m.id}>
-                  {m.kode_rekening_dpa} ({m.tahap_dpa || 'DPA Murni'} · {m.sumber_anggaran})
+                  {m.kode_rekening_dpa} ({m.tahap_dpa || 'DPA Murni'})
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={filterSumber}
+              onChange={(e) => setFilterSumber(e.target.value)}
+              aria-label="Filter Sumber Anggaran"
+              className="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-medium text-slate-700 focus:border-[#7C3AED] focus:outline-none dark:border-[#2B3052] dark:bg-[#15182D] dark:text-slate-200"
+            >
+              <option value="ALL">Semua Sumber Anggaran</option>
+              {uniqueSumberList.map((s) => (
+                <option key={s} value={s}>
+                  {s}
                 </option>
               ))}
             </select>
@@ -590,11 +658,18 @@ export function LraView({
                         <div className="font-mono font-semibold text-slate-800 dark:text-slate-100">
                           {item.kode_rekening_kegiatan}
                         </div>
-                        {master && (
-                          <span className="mt-0.5 inline-block rounded bg-cyan-50 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-700 dark:bg-cyan-500/15 dark:text-cyan-300">
-                            {master.sumber_anggaran}
-                          </span>
-                        )}
+                        <div className="mt-0.5 flex flex-wrap items-center gap-1">
+                          {master && (
+                            <span className="inline-block rounded bg-violet-50 px-1.5 py-0.5 text-[10px] font-semibold text-[#7C3AED] dark:bg-violet-500/15 dark:text-violet-300">
+                              {master.tahap_dpa || 'DPA Murni'}
+                            </span>
+                          )}
+                          {(item.sumber_anggaran || master?.sumber_anggaran) && (
+                            <span className="inline-block rounded bg-cyan-50 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-700 dark:bg-cyan-500/15 dark:text-cyan-300">
+                              {item.sumber_anggaran || master?.sumber_anggaran}
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="px-4 py-3.5 font-mono font-semibold text-[#7C3AED] whitespace-nowrap dark:text-violet-300">
                         {item.kode_rekening_sub_kegiatan}
