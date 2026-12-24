@@ -645,23 +645,23 @@ export function KuitansiView({
           <div className="flex min-h-[470px] items-stretch">
             {/* STRIP VERTIKAL KIRI (INSTANSI + GARIS GANDA + LOGO BAWAH) */}
             <div
-              className="flex w-[58px] shrink-0 flex-col justify-between bg-white"
+              className="flex w-[60px] shrink-0 flex-col justify-between bg-white"
               style={{ borderRight: '3.5px double #000000' }}
             >
               <div className="flex flex-1 items-center justify-center px-1 py-3">
                 <div
-                  className="flex items-center gap-0.5 text-center leading-snug whitespace-nowrap"
+                  className="flex flex-col items-center justify-center gap-0.5 text-center leading-tight whitespace-nowrap"
                   style={{
                     writingMode: 'vertical-rl',
                     transform: 'rotate(180deg)',
                   }}
                 >
-                  <span className="text-[13.5px] font-bold tracking-wide text-black uppercase">
+                  <div className="text-[13.5px] font-bold tracking-wide text-black uppercase">
                     {form.instansi_header}
-                  </span>
-                  <span className="text-[9.5px] font-normal text-black">
+                  </div>
+                  <div className="text-[9.5px] font-normal text-black">
                     {form.instansi_alamat}
-                  </span>
+                  </div>
                 </div>
               </div>
 
