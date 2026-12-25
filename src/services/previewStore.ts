@@ -1834,7 +1834,7 @@ const LOCAL_AUTH_STORAGE_KEY = 'smart_benda_local_auth_v1';
 const DEFAULT_LOCAL_AUTH_ACCOUNTS: LocalAuthAccount[] = [
   {
     id: PREVIEW_TANTI_ID,
-    username: 'anti',
+    username: 'tanti',
     email: 'anti@dinkes.id',
     password: '123456',
     full_name: 'Tanti Oktriana',
@@ -1904,17 +1904,25 @@ function readLocalAuthAccounts(): LocalAuthAccount[] {
     if (!Array.isArray(parsed) || parsed.length === 0) {
       return DEFAULT_LOCAL_AUTH_ACCOUNTS;
     }
-    // Pastikan akun bawaan terbaru (seperti anti@dinkes.id) otomatis tersedia
-    const existingEmails = new Set(parsed.map((a) => a.email.toLowerCase()));
+    // Pastikan akun bawaan terbaru (seperti tanti) otomatis tersedia & username sinkron
+    let changed = false;
+    const synced = parsed.map((a) => {
+      if (a.id === PREVIEW_TANTI_ID && a.username !== 'tanti') {
+        changed = true;
+        return { ...a, username: 'tanti' };
+      }
+      return a;
+    });
+    const existingEmails = new Set(synced.map((a) => a.email.toLowerCase()));
     const missingDefaults = DEFAULT_LOCAL_AUTH_ACCOUNTS.filter(
       (d) => !existingEmails.has(d.email.toLowerCase()),
     );
-    if (missingDefaults.length > 0) {
-      const merged = [...missingDefaults, ...parsed];
+    if (missingDefaults.length > 0 || changed) {
+      const merged = [...missingDefaults, ...synced];
       window.localStorage.setItem(LOCAL_AUTH_STORAGE_KEY, JSON.stringify(merged));
       return merged;
     }
-    return parsed;
+    return synced;
   } catch {
     return DEFAULT_LOCAL_AUTH_ACCOUNTS;
   }
@@ -1948,15 +1956,25 @@ function getLocalAuthAccountsAsProfiles(): Profile[] {
   }));
 }
 
+export function resolveLocalEmailByIdentifier(identifier: string): string {
+  const cleanId = identifier.trim().toLowerCase();
+  if (!cleanId) return '';
+  const found = readLocalAuthAccounts().find(
+    (a) => a.username.toLowerCase() === cleanId || a.email.toLowerCase() === cleanId,
+  );
+  if (found) return found.email;
+  return cleanId.includes('@') ? cleanId : `${cleanId}@dinkes.id`;
+}
+
 export function authenticateLocalAccount(identifier: string, password: string): Profile {
   const cleanId = identifier.trim().toLowerCase();
   const cleanPass = password;
   const accounts = readLocalAuthAccounts();
   const found = accounts.find(
-    (a) => a.email.toLowerCase() === cleanId || a.username.toLowerCase() === cleanId,
+    (a) => a.username.toLowerCase() === cleanId || a.email.toLowerCase() === cleanId,
   );
   if (!found || found.password !== cleanPass) {
-    throw new Error('Username/Email atau Kata Sandi salah. Periksa kembali akun Anda.');
+    throw new Error('Username atau Kata Sandi salah. Periksa kembali akun Anda.');
   }
   if (!found.is_active) {
     throw new Error('Akun ini sedang dinonaktifkan oleh BPP.');
@@ -1985,12 +2003,18 @@ export function registerLocalAccount(params: {
   nip: string;
   bidang: string;
 }): Profile {
-  const cleanEmail = params.email.trim().toLowerCase();
+  const rawInput = params.email.trim().toLowerCase();
+  const cleanUsername = rawInput.includes('@') ? rawInput.split('@')[0] || rawInput : rawInput;
+  const cleanEmail = rawInput.includes('@') ? rawInput : `${cleanUsername}@dinkes.id`;
   const accounts = readLocalAuthAccounts();
-  if (accounts.some((a) => a.email.toLowerCase() === cleanEmail)) {
-    throw new Error(`Email "${cleanEmail}" sudah terdaftar.`);
+  if (
+    accounts.some(
+      (a) => a.username.toLowerCase() === cleanUsername || a.email.toLowerCase() === cleanEmail,
+    )
+  ) {
+    throw new Error(`Username "${cleanUsername}" sudah terdaftar.`);
   }
-  const username = cleanEmail.split('@')[0] || cleanEmail;
+  const username = cleanUsername;
   const newId = uid('local-user');
   const nextAccount: LocalAuthAccount = {
     id: newId,

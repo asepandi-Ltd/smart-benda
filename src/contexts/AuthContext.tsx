@@ -21,6 +21,7 @@ import {
   getPreviewProfileById,
   getPreviewProfileByRole,
   registerLocalAccount,
+  resolveLocalEmailByIdentifier,
 } from '../services/previewStore.ts';
 import type { Profile, UserRole } from '../types/smartbpp.ts';
 
@@ -184,8 +185,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
 
+    const resolvedEmail = resolveLocalEmailByIdentifier(email);
     try {
-      await signInWithEmail(email, password);
+      await signInWithEmail(resolvedEmail, password);
       setPreviewMode(false);
       return { error: null };
     } catch (supabaseErr) {
@@ -231,8 +233,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
 
+    const normalizedEmail = params.email.trim().toLowerCase().includes('@')
+      ? params.email.trim().toLowerCase()
+      : `${params.email.trim().toLowerCase()}@dinkes.id`;
+
     try {
-      const res = await signUpWithEmail(params);
+      const res = await signUpWithEmail({ ...params, email: normalizedEmail });
       return { error: null, needsEmailConfirmation: res.needsEmailConfirmation };
     } catch (err) {
       return {

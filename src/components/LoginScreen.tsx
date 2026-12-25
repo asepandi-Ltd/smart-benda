@@ -378,16 +378,16 @@ export function LoginScreen() {
                 </div>
 
                 <div className="relative">
-                  <label htmlFor="auth-email" className="sr-only">
-                    Username atau Email Pengguna
+                  <label htmlFor="auth-username" className="sr-only">
+                    Username Pengguna
                   </label>
-                  <Mail className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#7C3AED] dark:text-violet-300" />
+                  <User className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#7C3AED] dark:text-violet-300" />
                   <input
-                    id="auth-email"
+                    id="auth-username"
                     type="text"
                     required
                     autoComplete="username"
-                    placeholder="Username atau Email (mis. bpp.sdk)"
+                    placeholder="Username (mis. tanti)"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="w-full rounded-lg border border-slate-200/90 bg-white/90 py-3 pr-4 pl-10 text-xs font-medium text-slate-800 placeholder:text-slate-400 shadow-xs backdrop-blur-sm transition-colors hover:border-violet-300 focus:border-[#7C3AED] focus:outline-none dark:border-[#2B3052] dark:bg-[#1D213B]/90 dark:text-white dark:placeholder:text-slate-400 dark:hover:border-violet-500/60 sm:text-[13px]"
@@ -438,7 +438,7 @@ export function LoginScreen() {
                         key={acc.id}
                         type="button"
                         onClick={() => {
-                          setEmail(acc.email);
+                          setEmail(acc.username);
                           setPassword(acc.password);
                           setSelectedBidang(acc.bidang);
                         }}
@@ -451,7 +451,7 @@ export function LoginScreen() {
                           ({acc.role})
                         </span>
                         <span className="ml-2 shrink-0 font-mono text-[10px] text-slate-500 dark:text-slate-400">
-                          {acc.email} / {acc.password}
+                          {acc.username} / {acc.password}
                         </span>
                       </button>
                     ))}
@@ -536,16 +536,16 @@ export function LoginScreen() {
                 </div>
 
                 <div className="relative">
-                  <label htmlFor="reg-email" className="sr-only">
-                    Email
+                  <label htmlFor="reg-username" className="sr-only">
+                    Username
                   </label>
-                  <Mail className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#7C3AED] dark:text-violet-300" />
+                  <User className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#7C3AED] dark:text-violet-300" />
                   <input
-                    id="reg-email"
-                    type="email"
+                    id="reg-username"
+                    type="text"
                     required
-                    autoComplete="email"
-                    placeholder="Email (nama@dinkes.go.id)"
+                    autoComplete="username"
+                    placeholder="Username (mis. budi)"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="w-full rounded-lg border border-slate-200/90 bg-white/90 py-2.5 pr-4 pl-10 text-xs font-medium text-slate-800 placeholder:text-slate-400 shadow-xs backdrop-blur-sm focus:border-[#7C3AED] focus:outline-none dark:border-[#2B3052] dark:bg-[#1D213B]/90 dark:text-white dark:placeholder:text-slate-400 sm:text-[13px]"
